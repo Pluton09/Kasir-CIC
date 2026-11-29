@@ -295,6 +295,13 @@ onBeforeUnmount(() => {
                 </template>
 
                 <template v-else>
+                    <div class="receipt-success-badge">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>Pembayaran Lunas</span>
+                    </div>
+
                     <div class="modal-head">
                         <h3>Transaksi berhasil</h3>
                     </div>

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#30503c"/>
+      <stop offset="45%" stop-color="#213d2c"/>
+      <stop offset="100%" stop-color="#0d1e15"/>
+    </linearGradient>
+    <radialGradient id="sun1" cx="62%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#a7d79c" stop-opacity="0.62"/>
+      <stop offset="50%" stop-color="#4c8c5b" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#193424" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sun2" cx="24%" cy="32%" r="42%">
+      <stop offset="0%" stop-color="#86efac" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#142b1e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mist" cx="50%" cy="62%" r="60%">
+      <stop offset="0%" stop-color="#c6e5d0" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#0f2318" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hillBack" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2b4f39"/>
+      <stop offset="100%" stop-color="#152b1e"/>
+    </linearGradient>
+    <linearGradient id="hillMid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#21422e"/>
+      <stop offset="100%" stop-color="#0e1f15"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#163122"/>
+      <stop offset="100%" stop-color="#08130d"/>
+    </linearGradient>
+    <linearGradient id="stream" x1="50%" y1="0%" x2="40%" y2="100%">
+      <stop offset="0%" stop-color="#93c5b0" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#4d8f75" stop-opacity="0.40"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#sun1)"/>
+  <rect width="1600" height="900" fill="url(#sun2)"/>
+
+  <!-- Distant misty ridge & forest canopy -->
+  <path d="M0,360 Q280,260 580,330 T1180,290 T1600,340 L1600,900 L0,900 Z" fill="url(#hillBack)" opacity="0.88"/>
+
+  <!-- Dappled canopy foliage clusters (top-left & top-right) -->
+  <g fill="#2b5539" opacity="0.65">
+    <circle cx="140" cy="110" r="190"/>
+    <circle cx="340" cy="70" r="165"/>
+    <circle cx="530" cy="140" r="145"/>
+    <circle cx="1320" cy="95" r="210"/>
+    <circle cx="1510" cy="175" r="185"/>
+    <circle cx="1120" cy="150" r="155"/>
+  </g>
+  <g fill="#4d7f55" opacity="0.40">
+    <circle cx="240" cy="190" r="120"/>
+    <circle cx="440" cy="210" r="110"/>
+    <circle cx="1220" cy="210" r="130"/>
+    <circle cx="1420" cy="250" r="115"/>
+  </g>
+
+  <!-- Soft bokeh sunlight flecks -->
+  <g fill="#d9f99d" opacity="0.22">
+    <circle cx="960" cy="190" r="54"/>
+    <circle cx="1045" cy="245" r="36"/>
+    <circle cx="885" cy="260" r="28"/>
+    <circle cx="670" cy="170" r="42"/>
+    <circle cx="590" cy="220" r="24"/>
+  </g>
+
+  <!-- Midground forest slope -->
+  <path d="M0,500 Q340,420 690,485 T1360,440 L1600,480 L1600,900 L0,900 Z" fill="url(#hillMid)"/>
+
+  <!-- Soft valley mist -->
+  <rect width="1600" height="900" fill="url(#mist)"/>
+
+  <!-- Forest stream reflection -->
+  <path d="M770,515 C740,600 660,670 610,750 C570,815 510,860 440,900 L790,900 C835,830 850,760 835,680 C820,610 805,555 815,515 Z" fill="url(#stream)"/>
+
+  <!-- Foreground dark pine & fern silhouettes -->
+  <path d="M0,620 Q280,550 560,645 T1140,615 T1600,590 L1600,900 L0,900 Z" fill="url(#hillFront)"/>
+  <g fill="#0c1c13" opacity="0.92">
+    <circle cx="90" cy="700" r="170"/>
+    <circle cx="290" cy="760" r="150"/>
+    <circle cx="1490" cy="690" r="190"/>
+    <circle cx="1280" cy="770" r="160"/>
+    <path d="M1080,900 L1145,480 L1210,900 Z" opacity="0.45"/>
+    <path d="M120,900 L175,440 L230,900 Z" opacity="0.45"/>
+    <path d="M1360,900 L1425,430 L1490,900 Z" opacity="0.5"/>
+  </g>
+</svg>

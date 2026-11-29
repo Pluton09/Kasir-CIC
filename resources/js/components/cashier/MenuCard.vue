@@ -31,7 +31,8 @@ const label = computed(() => (hasPrice.value
             class="menu-thumb"
             :style="{ backgroundColor: colorFromName(menu.name) }"
         >
-            {{ initials(menu.name) }}
+            <span class="menu-thumb-label">{{ initials(menu.name) }}</span>
+            <span v-if="hasPrice" class="menu-add-badge" aria-hidden="true">+</span>
         </span>
 
         <span class="menu-body">

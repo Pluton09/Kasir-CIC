@@ -74,10 +74,10 @@
                     </table>
                 </div>
 
-                <div class="tx-meta" style="justify-content: flex-end; margin-top: 10px;">
+                <div class="tx-foot">
                     <span>Diterima <x-rupiah :value="$transaction->paid_amount" /></span>
                     <span>Kembalian <x-rupiah :value="$transaction->change_amount" /></span>
-                    <strong style="color: var(--tx);">Total <x-rupiah :value="$transaction->total" /></strong>
+                    <strong>Total <x-rupiah :value="$transaction->total" /></strong>
                 </div>
             </section>
         @empty

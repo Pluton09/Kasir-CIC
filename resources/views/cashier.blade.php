@@ -8,7 +8,11 @@
     @vite(['resources/css/app.css', 'resources/js/cashier.js'])
 </head>
 <body>
-    <div id="kasir-app" data-user="{{ auth()->user()->name }}">
+    <div
+        id="kasir-app"
+        data-user="{{ auth()->user()->name }}"
+        data-logo="{{ asset('images/logo-cic.png') }}"
+    >
         <p class="boot">Memuat kasir...</p>
     </div>
 

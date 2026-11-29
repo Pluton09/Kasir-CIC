@@ -12,6 +12,10 @@ defineProps({
         type: String,
         default: 'Kasir',
     },
+    logoUrl: {
+        type: String,
+        default: '/images/logo-cic.png',
+    },
 });
 
 const tenants = ref([]);
@@ -214,34 +218,46 @@ onMounted(loadMenus);
 <template>
     <div class="cashier-page">
         <header class="topbar">
-            <div class="brand">
-                <span class="brand-mark">K</span>
-                <span class="brand-text">
-                    <strong>Kasir</strong>
-                    <small>Kantin makan di tempat</small>
+            <a href="/kasir" class="brand">
+                <span class="brand-emblem">
+                    <img :src="logoUrl" alt="Logo Kasir Kantin">
                 </span>
-            </div>
+                <span class="brand-text">
+                    <strong>Kasir Kantin</strong>
+                    <small>Ciwangun · Makan di tempat</small>
+                </span>
+            </a>
 
-            <nav class="topbar-nav" aria-label="Navigasi">
+            <nav class="topbar-nav" aria-label="Navigasi utama">
+                <a href="/kasir" class="on">Kasir</a>
                 <a href="/riwayat">Riwayat</a>
                 <a href="/kelola/menu">Harga Menu</a>
                 <a href="/kelola">Kelola</a>
             </nav>
 
             <div class="search-wrap">
+                <span class="search-wrap-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </span>
                 <input
                     v-model="search"
                     type="search"
-                    placeholder="Cari nama menu"
+                    placeholder="Cari nama menu..."
                     aria-label="Cari menu"
                 >
             </div>
 
             <div class="topbar-actions">
-                <span class="user-chip">{{ userName }}</span>
+                <span class="user-chip" :title="userName">
+                    <span class="user-avatar" aria-hidden="true">{{ userName.slice(0, 1).toUpperCase() }}</span>
+                    <span class="user-chip-name">{{ userName }}</span>
+                </span>
                 <form method="POST" action="/logout" class="logout-form">
                     <input type="hidden" name="_token" :value="token">
-                    <button type="submit" class="btn">Keluar</button>
+                    <button type="submit" class="btn-topbar-logout">Keluar</button>
                 </form>
             </div>
         </header>
@@ -254,9 +270,12 @@ onMounted(loadMenus);
             />
 
             <section class="menu-section" aria-label="Daftar menu">
-                <h2 v-if="activeTenant" class="menu-tenant-title">
-                    {{ activeTenant.name }}
-                </h2>
+                <div v-if="activeTenant" class="menu-section-head">
+                    <h2 class="menu-tenant-title">
+                        {{ activeTenant.name }}
+                    </h2>
+                    <span class="menu-count-pill">{{ filteredMenus.length }} menu</span>
+                </div>
 
                 <CategoryFilter
                     :categories="activeCategories"
