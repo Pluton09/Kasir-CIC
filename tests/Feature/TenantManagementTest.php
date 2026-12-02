@@ -98,6 +98,66 @@ class TenantManagementTest extends TestCase
         ]);
     }
 
+    public function test_urutan_tenant_dapat_diubah(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create(['name' => 'Warmindo', 'sort_order' => 1]);
+
+        $this->actingAs($user)->patch(route('tenants.update', $tenant), [
+            'name' => 'Warmindo',
+            'sort_order' => 9,
+        ])->assertRedirect();
+
+        $this->assertSame(9, $tenant->refresh()->sort_order);
+    }
+
+    public function test_urutan_tenant_harus_angka_bulat_tidak_negatif(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create(['name' => 'Warmindo', 'sort_order' => 1]);
+
+        $this->actingAs($user)->patch(route('tenants.update', $tenant), [
+            'name' => 'Warmindo',
+            'sort_order' => -1,
+        ])->assertSessionHasErrors('sort_order');
+
+        $this->actingAs($user)->patch(route('tenants.update', $tenant), [
+            'name' => 'Warmindo',
+            'sort_order' => 'dua',
+        ])->assertSessionHasErrors('sort_order');
+
+        $this->assertSame(1, $tenant->refresh()->sort_order);
+    }
+
+    public function test_tenant_baru_bisa_langsung_diberi_urutan(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('tenants.store'), [
+            'name' => 'Tenant Urutan Dua',
+            'sort_order' => 2,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('tenants', [
+            'name' => 'Tenant Urutan Dua',
+            'sort_order' => 2,
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_daftar_tenant_diurutkan_berdasarkan_urutan(): void
+    {
+        $user = User::factory()->create();
+
+        Tenant::factory()->create(['name' => 'Tenant Ketiga', 'sort_order' => 30]);
+        Tenant::factory()->create(['name' => 'Tenant Pertama', 'sort_order' => 10]);
+        Tenant::factory()->create(['name' => 'Tenant Kedua', 'sort_order' => 20]);
+
+        $this->actingAs($user)->get('/kelola')
+            ->assertOk()
+            ->assertSeeInOrder(['Tenant Pertama', 'Tenant Kedua', 'Tenant Ketiga']);
+    }
+
     public function test_tenant_nonaktif_hilang_dari_kasir_dan_ditolak_saat_transaksi(): void
     {
         $user = User::factory()->create();

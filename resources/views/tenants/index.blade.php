@@ -6,7 +6,7 @@
     <div class="page">
         <div class="page-head">
             <h1>Kelola Tenant</h1>
-            <p>Tenant nonaktif tidak tampil di layar kasir. Riwayat lama tetap utuh.</p>
+            <p>Tenant nonaktif tidak tampil di layar kasir. Riwayat lama tetap utuh. Ubah nama atau urutan lalu klik Simpan.</p>
         </div>
 
         @if ($errors->any())
@@ -26,6 +26,17 @@
                     aria-label="Nama tenant baru"
                     required
                 >
+                <input
+                    type="number"
+                    name="sort_order"
+                    value="{{ old('sort_order') }}"
+                    min="0"
+                    max="9999"
+                    step="1"
+                    placeholder="Urutan"
+                    aria-label="Urutan tenant baru"
+                    class="order-input"
+                >
                 <button type="submit" class="pri" style="width: auto;">Tambah tenant</button>
             </form>
         </section>
@@ -38,6 +49,7 @@
                     <thead>
                         <tr>
                             <th>Tenant</th>
+                            <th class="num">Urutan</th>
                             <th>Status</th>
                             <th class="num">Kategori</th>
                             <th class="num">Menu</th>
@@ -49,6 +61,7 @@
                             <tr>
                                 <td>
                                     <form
+                                        id="tenant-form-{{ $tenant->id }}"
                                         method="POST"
                                         action="{{ route('tenants.update', $tenant) }}"
                                         class="inline-form"
@@ -65,6 +78,19 @@
                                         >
                                         <button type="submit">Simpan</button>
                                     </form>
+                                </td>
+                                <td class="num">
+                                    <input
+                                        type="number"
+                                        name="sort_order"
+                                        form="tenant-form-{{ $tenant->id }}"
+                                        value="{{ $tenant->sort_order }}"
+                                        min="0"
+                                        max="9999"
+                                        step="1"
+                                        class="order-input"
+                                        aria-label="Urutan tenant {{ $tenant->name }}"
+                                    >
                                 </td>
                                 <td>
                                     <span class="badge {{ $tenant->is_active ? 'on' : 'off' }}">
@@ -86,7 +112,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="mut">Belum ada tenant.</td>
+                                <td colspan="6" class="mut">Belum ada tenant.</td>
                             </tr>
                         @endforelse
                     </tbody>

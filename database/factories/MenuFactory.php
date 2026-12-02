@@ -18,6 +18,8 @@ class MenuFactory extends Factory
             'name' => ucfirst(fake()->unique()->words(2, true)),
             'price' => fake()->numberBetween(1, 40) * 500,
             'is_active' => true,
+            'track_stock' => false,
+            'stock' => 0,
         ];
     }
 }

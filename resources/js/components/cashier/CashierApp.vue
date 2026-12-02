@@ -150,14 +150,26 @@ function selectTenant(tenantId) {
     activeCategory.value = null;
 }
 
+function maxQtyFor(menu) {
+    if (menu.track_stock === true) {
+        return Math.min(99, Number(menu.stock ?? 0));
+    }
+
+    return 99;
+}
+
 function addMenu(menu) {
     if (menu.price === null || menu.price === undefined) {
         return;
     }
 
+    if (menu.track_stock === true && Number(menu.stock ?? 0) <= 0) {
+        return;
+    }
+
     const currentQty = cart.value[menu.id] ?? 0;
 
-    if (currentQty >= 99) {
+    if (currentQty >= maxQtyFor(menu)) {
         return;
     }
 
@@ -168,7 +180,7 @@ function addMenu(menu) {
 }
 
 function increment(line) {
-    if (line.qty >= 99) {
+    if (line.qty >= maxQtyFor(line.menu)) {
         return;
     }
 
@@ -210,6 +222,9 @@ function handleCompleted() {
     tableNo.value = '';
     customerName.value = '';
     note.value = '';
+
+    // Ambil ulang menu agar stok yang ditampilkan mengikuti hasil transaksi.
+    loadMenus();
 }
 
 onMounted(loadMenus);
@@ -232,6 +247,7 @@ onMounted(loadMenus);
                 <a href="/kasir" class="on">Kasir</a>
                 <a href="/riwayat">Riwayat</a>
                 <a href="/kelola/menu">Harga Menu</a>
+                <a href="/kelola/stok">Stok</a>
                 <a href="/kelola">Kelola</a>
             </nav>
 
@@ -322,6 +338,7 @@ onMounted(loadMenus);
             :table-no="tableNo"
             :customer-name="customerName"
             :note="note"
+            :cashier-name="userName"
             @close="closePayment"
             @completed="handleCompleted"
         />

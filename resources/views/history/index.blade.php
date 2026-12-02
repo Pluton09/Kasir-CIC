@@ -12,7 +12,14 @@
         <div class="summary-grid">
             @forelse ($tenantTotals as $row)
                 <div class="card summary">
-                    <span>{{ $row->tenant_name ?: 'Tanpa tenant' }}</span>
+                    <span class="summary-tenant">
+                        {{ $row->tenant_name ?: 'Tanpa tenant' }}
+                        @if ($row->tenant_id)
+                            <span class="badge {{ $row->is_own_business ? 'on' : '' }}">
+                                {{ $row->is_own_business ? 'milik pengelola' : 'mitra' }}
+                            </span>
+                        @endif
+                    </span>
                     <strong><x-rupiah :value="$row->total" /></strong>
                     <small>{{ (int) $row->qty }} item terjual</small>
                 </div>

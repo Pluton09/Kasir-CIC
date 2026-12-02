@@ -23,6 +23,7 @@
                 <a href="{{ route('kasir') }}" class="{{ request()->routeIs('kasir') ? 'on' : '' }}">Kasir</a>
                 <a href="{{ route('riwayat') }}" class="{{ request()->routeIs('riwayat') ? 'on' : '' }}">Riwayat</a>
                 <a href="{{ route('menus.index') }}" class="{{ request()->routeIs('menus.*') ? 'on' : '' }}">Harga Menu</a>
+                <a href="{{ route('stocks.index') }}" class="{{ request()->routeIs('stocks.*') ? 'on' : '' }}">Stok</a>
                 <a href="{{ route('tenants.index') }}" class="{{ request()->routeIs('tenants.*') ? 'on' : '' }}">Kelola</a>
             </nav>
 

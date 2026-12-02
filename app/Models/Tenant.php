@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
-#[Fillable(['name', 'sort_order', 'is_active'])]
+#[Fillable(['name', 'sort_order', 'is_active', 'is_own_business'])]
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */
@@ -21,6 +21,7 @@ class Tenant extends Model
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'is_own_business' => 'boolean',
         ];
     }
 

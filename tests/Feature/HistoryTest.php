@@ -141,6 +141,54 @@ class HistoryTest extends TestCase
             ->assertSee('Rp 38.000');
     }
 
+    public function test_ringkasan_tenant_diberi_label_dan_dapur_riung_cic_lebih_dulu(): void
+    {
+        $user = User::factory()->create();
+        $dapur = Tenant::factory()->create([
+            'name' => 'Dapur Riung CIC',
+            'sort_order' => 0,
+            'is_own_business' => true,
+        ]);
+        $mitra = Tenant::factory()->create([
+            'name' => 'Warmindo',
+            'sort_order' => 1,
+            'is_own_business' => false,
+        ]);
+
+        $kopi = $this->createMenu($dapur, 'Kopi Kenangan', 10000);
+        $indomi = $this->createMenu($mitra, 'Indomi', 50000);
+
+        $this->actingAs($user);
+
+        $this->postJson('/api/transactions', [
+            'payment_method' => 'Tunai',
+            'paid_amount' => 10000,
+            'items' => [
+                ['menu_id' => $kopi->id, 'qty' => 1],
+            ],
+        ])->assertCreated();
+
+        $this->postJson('/api/transactions', [
+            'payment_method' => 'Tunai',
+            'paid_amount' => 50000,
+            'items' => [
+                ['menu_id' => $indomi->id, 'qty' => 1],
+            ],
+        ])->assertCreated();
+
+        $response = $this->get('/riwayat');
+
+        $response->assertOk()
+            ->assertSee('milik pengelola')
+            ->assertSee('mitra')
+            ->assertViewHas('tenantTotals', function ($totals) {
+                return $totals->first()->tenant_name === 'Dapur Riung CIC'
+                    && $totals->first()->is_own_business === true
+                    && $totals->last()->tenant_name === 'Warmindo'
+                    && $totals->last()->is_own_business === false;
+            });
+    }
+
     private function createMenu(Tenant $tenant, string $name, int $price): Menu
     {
         $category = Category::factory()->create([

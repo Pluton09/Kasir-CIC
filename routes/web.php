@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\MenuManagementController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\TenantController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/kelola/menu', [MenuManagementController::class, 'index'])->name('menus.index');
     Route::patch('/kelola/menu/{menu}/harga', [MenuManagementController::class, 'updatePrice'])->name('menus.price');
+
+    Route::get('/kelola/stok', [StockController::class, 'index'])->name('stocks.index');
+    Route::post('/kelola/stok/{menu}/restock', [StockController::class, 'restock'])->name('stocks.restock');
+    Route::post('/kelola/stok/{menu}/opname', [StockController::class, 'opname'])->name('stocks.opname');
+    Route::post('/kelola/stok/{menu}/toggle', [StockController::class, 'toggle'])->name('stocks.toggle');
 
     // JSON route berada di group web agar session auth + CSRF Laravel aktif.
     Route::get('/api/menus', [MenuController::class, 'index'])->name('api.menus.index');

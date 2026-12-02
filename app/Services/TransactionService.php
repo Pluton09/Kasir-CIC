@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Menu;
+use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +52,7 @@ class TransactionService
                 ->available()
                 ->with('category.tenant')
                 ->whereIn('id', $menuIds)
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
@@ -74,12 +76,25 @@ class TransactionService
 
             $total = 0;
             $lines = [];
+            $stockLines = [];
 
             foreach ($mergedItems as $item) {
                 $menu = $menus->get($item['menu_id']);
                 $tenant = $menu->category->tenant;
                 $qty = $item['qty'];
                 $subtotal = $menu->price * $qty;
+
+                // Cek stok memakai total qty setelah item duplikat digabung.
+                // Menu yang tidak dilacak selalu dianggap tersedia.
+                if ($menu->track_stock) {
+                    if ($menu->stock < $qty) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Stok '.$menu->name.' tidak cukup (sisa '.$menu->stock.')',
+                        ]);
+                    }
+
+                    $stockLines[] = ['menu' => $menu, 'qty' => $qty];
+                }
 
                 $total += $subtotal;
 
@@ -125,6 +140,25 @@ class TransactionService
             ]);
 
             $transaction->items()->createMany($lines);
+
+            // Kurangi stok dan catat setiap pergerakan dalam DB transaction
+            // yang sama. balance_after selalu sama dengan stok menu terbaru.
+            foreach ($stockLines as $stockLine) {
+                $menu = $stockLine['menu'];
+                $qty = $stockLine['qty'];
+                $newStock = $menu->stock - $qty;
+
+                $menu->update(['stock' => $newStock]);
+
+                StockMovement::create([
+                    'menu_id' => $menu->id,
+                    'type' => StockMovement::TYPE_SALE,
+                    'quantity' => -$qty,
+                    'balance_after' => $newStock,
+                    'transaction_id' => $transaction->id,
+                    'user_id' => $user->id,
+                ]);
+            }
 
             return $transaction->load('items');
         }, 3);

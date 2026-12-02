@@ -27,11 +27,12 @@ class TenantController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', 'unique:tenants,name'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ], $this->messages());
 
         Tenant::create([
             'name' => $data['name'],
-            'sort_order' => (int) Tenant::max('sort_order') + 1,
+            'sort_order' => $data['sort_order'] ?? ((int) Tenant::max('sort_order') + 1),
             'is_active' => true,
         ]);
 
@@ -47,11 +48,15 @@ class TenantController extends Controller
                 'max:100',
                 Rule::unique('tenants', 'name')->ignore($tenant->id),
             ],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ], $this->messages());
 
-        $tenant->update(['name' => $data['name']]);
+        $tenant->update([
+            'name' => $data['name'],
+            'sort_order' => $data['sort_order'] ?? $tenant->sort_order,
+        ]);
 
-        return back()->with('success', 'Nama tenant diubah menjadi "'.$data['name'].'".');
+        return back()->with('success', 'Tenant "'.$data['name'].'" disimpan.');
     }
 
     public function toggle(Tenant $tenant): RedirectResponse
@@ -73,6 +78,9 @@ class TenantController extends Controller
             'name.string' => 'Nama tenant harus berupa teks.',
             'name.max' => 'Nama tenant maksimal 100 karakter.',
             'name.unique' => 'Nama tenant sudah dipakai.',
+            'sort_order.integer' => 'Urutan tenant harus berupa angka bulat.',
+            'sort_order.min' => 'Urutan tenant minimal 0.',
+            'sort_order.max' => 'Urutan tenant maksimal 9999.',
         ];
     }
 }

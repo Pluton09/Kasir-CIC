@@ -39,6 +39,8 @@ class MenuController extends Controller
                         'category_id' => $menu->category_id,
                         'name' => $menu->name,
                         'price' => $menu->price,
+                        'track_stock' => $menu->track_stock,
+                        'stock' => $menu->stock,
                     ])->values(),
                 ])->values(),
             ])->values(),

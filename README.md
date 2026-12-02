@@ -1,58 +1,123 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Kasir Kantin — Wisata Ciwangun Parkland
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi kasir kantin multi-tenant untuk makan di tempat. Satu kasir dipakai bersama beberapa tenant, satu keranjang boleh berisi menu dari beberapa tenant dan dibayar sekali.
 
-## About Laravel
+## Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Laravel 13 (PHP 8.3+) + MySQL 8
+- Blade + Vue 3 Composition API + Vite
+- Vue hanya untuk layar kasir (`/kasir`); riwayat, kelola tenant, harga menu, dan login memakai Blade
+- Tanpa Inertia, Vue Router, Sanctum, atau Tailwind
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Login email + password dengan pembatasan 5 percobaan per menit.
+- Sidebar tenant, keranjang lintas tenant, dan panel pesanan dikelompokkan per tenant.
+- Nomor meja, nama pelanggan, dan catatan opsional.
+- Pembayaran Tunai (kembalian otomatis), QRIS, dan Transfer (konfirmasi manual).
+- Struk transaksi dengan snapshot harga dan nama tenant.
+- Cetak struk ke printer thermal Bluetooth (ESC/POS) atau lewat browser.
+- Riwayat hari ini (WIB) dengan ringkasan penjualan per tenant, label “milik pengelola”/“mitra”, dan tenant milik pengelola tampil lebih dulu.
+- Kelola tenant: tambah, ubah nama, urutan, aktif/nonaktif.
+- Harga menu boleh kosong (NULL). Menu tanpa harga tetap tampil redup di kasir dan tidak bisa dijual sampai harganya diisi di `/kelola/menu`.
+- Stok otomatis untuk menu yang dilacak: stok berkurang saat terjual, ditolak bila kurang, dan setiap perubahan tercatat di `stock_movements`.
+- Kelola stok di `/kelola/stok`: stok masuk, opname, saklar pelacakan, filter habis/menipis, serta laporan harian dan ringkasan mingguan.
+- Data awal berisi harga menu dari foto kasir: Kedai Mamapin (4 kategori, 39 menu), Berkah Jaya (3 kategori, 40 menu), Tangkringan Salara (3 kategori, 67 menu), dan Warung Nasi Anugrah (3 kategori, 37 menu). Dapur Riung CIC memakai 176 produk dari laporan stok harian `list pujasera1.xlsx` (5 kategori) tanpa harga; isi harga lewat `/kelola/menu`. Produk `Beng beng` diberi stok awal 100 sebagai contoh stok manual.
+- Penanda `tenants.is_own_business`: Dapur Riung CIC milik pengelola; Kedai Mamapin, Berkah Jaya, Tangkringan Salara, dan Warung Nasi Anugrah adalah mitra.
 
-## Learning Laravel
+## Menjalankan
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Prasyarat: MySQL Laragon berjalan di port 3306 dengan user `root` tanpa password.
 
 ```bash
-composer require laravel/boost --dev
+composer install
+npm install
 
-php artisan boost:install
+# Siapkan database development
+php artisan migrate:fresh --seed
+
+# Isi ulang tenant/kategori/menu tanpa menghapus data lain
+php artisan db:seed --class=KantinSeeder
+
+npm run dev
+php artisan serve
+# Buka http://localhost:8000
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`KantinSeeder` idempoten: harga dan stok yang sudah diisi manual tidak ditimpa, sedangkan menu lama yang tidak ada di daftar dinonaktifkan (tidak dihapus) agar riwayat transaksi tetap utuh.
 
-## Contributing
+Akun kasir contoh (hanya dibuat saat `APP_ENV=local`):
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```text
+Email    : kasir@kasir.test
+Password : password
+```
 
-## Code of Conduct
+## Perintah penting
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+# Test (memakai database kasir_testing)
+php artisan test
 
-## Security Vulnerabilities
+# Build aset produksi
+npm run build
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Format kode PHP
+vendor/bin/pint
+```
 
-## License
+## Setup printer Bluetooth
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Struk dicetak memakai Web Bluetooth dari Chrome/Edge di tablet Android. Tidak ada library tambahan; perintah ESC/POS disusun sendiri di `resources/js/lib/escpos.js`.
+
+### Browser dan koneksi
+
+- Didukung: **Chrome atau Edge di Android** (versi terbaru). Chrome desktop bisa dipakai untuk mencoba, tetapi printer thermal biasanya dipasangkan ke tablet.
+- Halaman **wajib dibuka lewat HTTPS** di domain produksi. `http://localhost` dan `http://127.0.0.1` dikecualikan untuk pengembangan.
+- Web Bluetooth hanya bisa memakai **Bluetooth Low Energy (BLE)**. Printer **Bluetooth Classic** (banyak printer thermal murah) tidak akan muncul di daftar perangkat, meskipun sudah dipasangkan di pengaturan Android.
+- Jika `navigator.bluetooth` tidak tersedia, dialog struk menampilkan penjelasan dan tombol **Cetak lewat browser** tetap bisa dipakai.
+
+### Cara pairing
+
+1. Nyalakan printer thermal dan aktifkan Bluetooth-nya.
+2. Buka aplikasi di Chrome Android melalui HTTPS, lalu login dan selesaikan satu transaksi.
+3. Pada dialog struk, ketuk **Hubungkan printer**.
+4. Saat Chrome menampilkan daftar perangkat, pilih printer thermal yang mendukung BLE.
+5. Jika Android meminta izin **Perangkat di sekitar** (Nearby devices), pilih **Izinkan**. Tanpa izin ini, daftar perangkat Bluetooth tidak akan muncul.
+6. Setelah terhubung, ketuk **Cetak struk**. Tombol **Cetak tes** berguna untuk memastikan printer dan lebar kertas sudah benar.
+
+### Pengaturan printer
+
+Di dialog struk buka **Pengaturan printer**:
+
+- **Lebar kertas**: 58 mm (32 karakter) atau 80 mm (48 karakter).
+- **Nama usaha**: teks header pada struk.
+- **Teks footer**: kalimat penutup pada struk.
+
+Pengaturan disimpan di `localStorage` perangkat. Jika penyimpanan diblokir browser, pengaturan kembali ke nilai bawaan tanpa membuat aplikasi error.
+
+### Jika printer macet
+
+Data dikirim per potongan 100 byte dengan jeda pendek. Bila printer lambat atau macet, ubah `chunkSize` pada pemanggilan `printBytes` di `resources/js/components/cashier/ReceiptDialog.vue` (atau opsi di `resources/js/lib/printer.js`) menjadi 20 byte.
+
+### Cetak lewat browser
+
+Tombol **Cetak lewat browser** memakai `window.print()` dengan CSS `@media print` selebar 58 mm. Ini cadangan bila Web Bluetooth tidak tersedia. Di dialog cetak Chrome, pilih printer yang sesuai dan matikan header/footer browser.
+
+## Struktur singkat
+
+```text
+app/Http/Controllers/         Controller web dan API
+app/Http/Requests/            Form Request
+app/Models/                   Category, Menu, Tenant, Transaction, TransactionItem, StockMovement, User
+app/Services/                 TransactionService (termasuk cek dan pengurangan stok)
+database/seeders/             KantinSeeder (tenant/kategori/menu + harga dari data kasir) dan UserSeeder
+resources/js/components/      Komponen Vue layar kasir (termasuk ReceiptDialog)
+resources/js/lib/             escpos.js (builder), printer.js (Web Bluetooth), format.js, http.js
+resources/views/              Halaman Blade (kasir, riwayat, kelola tenant, harga menu, stok, login)
+routes/web.php                Route web, auth, dan JSON
+```
+
+## Lisensi
+
+Aplikasi internal untuk Kantin Wisata Ciwangun Parkland.

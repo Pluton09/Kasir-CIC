@@ -105,6 +105,30 @@ class MenuApiTest extends TestCase
             ->assertJsonPath('tenants.2.name', 'Tenant Ketiga');
     }
 
+    public function test_menu_menyertakan_status_pelacakan_dan_stok(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create(['name' => 'Dapur Riung CIC', 'is_own_business' => true]);
+        $category = Category::factory()->create([
+            'tenant_id' => $tenant->id,
+            'is_active' => true,
+        ]);
+
+        Menu::factory()->create([
+            'category_id' => $category->id,
+            'name' => 'Kopi Kenangan',
+            'price' => 10000,
+            'track_stock' => true,
+            'stock' => 45,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)->getJson('/api/menus')
+            ->assertOk()
+            ->assertJsonPath('tenants.0.categories.0.menus.0.track_stock', true)
+            ->assertJsonPath('tenants.0.categories.0.menus.0.stock', 45);
+    }
+
     public function test_menu_tanpa_harga_tetap_muncul_dengan_price_null(): void
     {
         $user = User::factory()->create();

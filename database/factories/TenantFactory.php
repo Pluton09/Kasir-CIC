@@ -16,6 +16,7 @@ class TenantFactory extends Factory
             'name' => ucfirst(fake()->unique()->words(2, true)),
             'sort_order' => 0,
             'is_active' => true,
+            'is_own_business' => false,
         ];
     }
 }

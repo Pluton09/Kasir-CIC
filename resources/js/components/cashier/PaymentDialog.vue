@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { apiFetch } from '../../lib/http.js';
 import { rupiah } from '../../lib/format.js';
+import ReceiptDialog from './ReceiptDialog.vue';
 
 const props = defineProps({
     open: {
@@ -25,6 +26,10 @@ const props = defineProps({
         default: '',
     },
     note: {
+        type: String,
+        default: '',
+    },
+    cashierName: {
         type: String,
         default: '',
     },
@@ -209,153 +214,98 @@ onBeforeUnmount(() => {
 
 <template>
     <Teleport to="body">
-        <div v-if="open" class="modal-overlay" @click.self="close">
+        <div v-if="open && !receipt" class="modal-overlay" @click.self="close">
             <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="payment-title">
-                <template v-if="!receipt">
-                    <div class="modal-head">
-                        <h3 id="payment-title">Pembayaran</h3>
-                        <button
-                            type="button"
-                            class="modal-close"
-                            aria-label="Tutup"
-                            :disabled="submitting"
-                            @click="close"
+                <div class="modal-head">
+                    <h3 id="payment-title">Pembayaran</h3>
+                    <button
+                        type="button"
+                        class="modal-close"
+                        aria-label="Tutup"
+                        :disabled="submitting"
+                        @click="close"
+                    >
+                        ×
+                    </button>
+                </div>
+
+                <div class="pay-total">{{ rupiah(total) }}</div>
+
+                <div class="chips pay-methods" aria-label="Metode pembayaran">
+                    <button
+                        v-for="item in methods"
+                        :key="item"
+                        type="button"
+                        class="chip"
+                        :class="{ on: method === item }"
+                        :aria-pressed="method === item"
+                        @click="method = item"
+                    >
+                        {{ item }}
+                    </button>
+                </div>
+
+                <template v-if="method === 'Tunai'">
+                    <label class="pay-label">
+                        Uang diterima
+                        <input
+                            v-model="cash"
+                            type="number"
+                            inputmode="numeric"
+                            min="0"
+                            step="500"
+                            placeholder="Uang diterima"
                         >
-                            ×
-                        </button>
-                    </div>
+                    </label>
 
-                    <div class="pay-total">{{ rupiah(total) }}</div>
-
-                    <div class="chips pay-methods" aria-label="Metode pembayaran">
+                    <div class="chips quick-amounts">
                         <button
-                            v-for="item in methods"
-                            :key="item"
+                            v-for="amount in quickAmounts"
+                            :key="amount"
                             type="button"
                             class="chip"
-                            :class="{ on: method === item }"
-                            :aria-pressed="method === item"
-                            @click="method = item"
+                            @click="cash = String(amount)"
                         >
-                            {{ item }}
+                            {{ amount === total ? 'Uang pas' : rupiah(amount) }}
                         </button>
                     </div>
 
-                    <template v-if="method === 'Tunai'">
-                        <label class="pay-label">
-                            Uang diterima
-                            <input
-                                v-model="cash"
-                                type="number"
-                                inputmode="numeric"
-                                min="0"
-                                step="500"
-                                placeholder="Uang diterima"
-                            >
-                        </label>
-
-                        <div class="chips quick-amounts">
-                            <button
-                                v-for="amount in quickAmounts"
-                                :key="amount"
-                                type="button"
-                                class="chip"
-                                @click="cash = String(amount)"
-                            >
-                                {{ amount === total ? 'Uang pas' : rupiah(amount) }}
-                            </button>
-                        </div>
-
-                        <p class="pay-change">
-                            Kembalian: <strong>{{ rupiah(change) }}</strong>
-                        </p>
-                    </template>
-
-                    <p v-else class="pay-note">
-                        {{ method === 'QRIS'
-                            ? 'Tunjukkan QR ke pelanggan, lalu konfirmasi setelah lunas.'
-                            : 'Konfirmasi setelah transfer diterima.' }}
+                    <p class="pay-change">
+                        Kembalian: <strong>{{ rupiah(change) }}</strong>
                     </p>
-
-                    <p v-if="error" class="error" role="alert">{{ error }}</p>
-
-                    <div class="modal-actions">
-                        <button type="button" :disabled="submitting" @click="close">
-                            Batal
-                        </button>
-                        <button
-                            type="button"
-                            class="btn-primary"
-                            :disabled="!canSubmit"
-                            @click="submit"
-                        >
-                            {{ submitting ? 'Menyimpan...' : 'Selesaikan' }}
-                        </button>
-                    </div>
                 </template>
 
-                <template v-else>
-                    <div class="receipt-success-badge">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                        <span>Pembayaran Lunas</span>
-                    </div>
+                <p v-else class="pay-note">
+                    {{ method === 'QRIS'
+                        ? 'Tunjukkan QR ke pelanggan, lalu konfirmasi setelah lunas.'
+                        : 'Konfirmasi setelah transfer diterima.' }}
+                </p>
 
-                    <div class="modal-head">
-                        <h3>Transaksi berhasil</h3>
-                    </div>
+                <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-                    <div class="receipt">
-                        <div class="receipt-row">
-                            <strong>{{ receipt.code }}</strong>
-                            <span>{{ receiptTime }} WIB</span>
-                        </div>
-
-                        <div v-if="receipt.table_no || receipt.customer_name || receipt.note" class="receipt-meta">
-                            <span v-if="receipt.table_no">Meja {{ receipt.table_no }}</span>
-                            <span v-if="receipt.customer_name">{{ receipt.customer_name }}</span>
-                            <span v-if="receipt.note">Catatan: {{ receipt.note }}</span>
-                        </div>
-
-                        <div
-                            v-for="group in receiptGroups"
-                            :key="group.tenantId"
-                            class="receipt-group"
-                        >
-                            <h4>{{ group.tenantName }}</h4>
-                            <div
-                                v-for="(item, index) in group.lines"
-                                :key="index"
-                                class="receipt-row"
-                            >
-                                <span>{{ item.qty }} × {{ item.menu_name }}</span>
-                                <span>{{ rupiah(item.subtotal) }}</span>
-                            </div>
-                        </div>
-
-                        <div class="receipt-total">
-                            <strong>Total</strong>
-                            <strong>{{ rupiah(receipt.total) }}</strong>
-                        </div>
-
-                        <div class="receipt-row">
-                            <span>{{ receipt.payment_method }}</span>
-                            <span>{{ rupiah(receipt.paid_amount) }}</span>
-                        </div>
-                        <div class="receipt-row">
-                            <span>Kembalian</span>
-                            <span>{{ rupiah(receipt.change_amount) }}</span>
-                        </div>
-                    </div>
-
-                    <div class="modal-actions">
-                        <button type="button" class="btn-primary" @click="close">
-                            Pesanan baru
-                        </button>
-                    </div>
-                </template>
+                <div class="modal-actions">
+                    <button type="button" :disabled="submitting" @click="close">
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-primary"
+                        :disabled="!canSubmit"
+                        @click="submit"
+                    >
+                        {{ submitting ? 'Menyimpan...' : 'Selesaikan' }}
+                    </button>
+                </div>
             </div>
         </div>
     </Teleport>
+
+    <ReceiptDialog
+        :open="open && Boolean(receipt)"
+        :receipt="receipt"
+        :groups="receiptGroups"
+        :time="receiptTime"
+        :cashier-name="cashierName"
+        @close="close"
+    />
 </template>
