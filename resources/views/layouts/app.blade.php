@@ -25,13 +25,14 @@
                 <a href="{{ route('menus.index') }}" class="{{ request()->routeIs('menus.*') ? 'on' : '' }}">Harga Menu</a>
                 <a href="{{ route('stocks.index') }}" class="{{ request()->routeIs('stocks.*') ? 'on' : '' }}">Stok</a>
                 <a href="{{ route('tenants.index') }}" class="{{ request()->routeIs('tenants.*') ? 'on' : '' }}">Kelola</a>
+                <a href="{{ route('audit.index') }}" class="{{ request()->routeIs('audit.*') ? 'on' : '' }}">Audit</a>
             </nav>
 
             <div class="topbar-actions">
-                <span class="user-chip" title="{{ auth()->user()->name }}">
+                <a href="{{ route('password.edit') }}" class="user-chip {{ request()->routeIs('password.*') ? 'on' : '' }}" title="Ganti password">
                     <span class="user-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                     <span class="user-chip-name">{{ auth()->user()->name }}</span>
-                </span>
+                </a>
                 <form method="POST" action="{{ route('logout') }}" class="logout-form">
                     @csrf
                     <button type="submit" class="btn-topbar-logout">Keluar</button>

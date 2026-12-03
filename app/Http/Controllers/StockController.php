@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\OpnameStockRequest;
 use App\Http\Requests\RestockStockRequest;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Menu;
 use App\Models\StockMovement;
 use App\Models\Tenant;
+use App\Services\AuditLogger;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +68,8 @@ class StockController extends Controller
         $newStock = DB::transaction(function () use ($menu, $request, $quantity, $note) {
             $locked = $this->lockTrackedMenu($menu);
 
-            $newStock = $locked->stock + $quantity;
+            $oldStock = $locked->stock;
+            $newStock = $oldStock + $quantity;
 
             $locked->update(['stock' => $newStock]);
 
@@ -78,6 +81,13 @@ class StockController extends Controller
                 'user_id' => $request->user()->id,
                 'note' => $note,
             ]);
+
+            AuditLogger::log(
+                AuditLog::ACTION_STOCK_RESTOCK,
+                'Stok "'.$locked->name.'" ditambah '.$quantity.' ('.$oldStock.' → '.$newStock.').',
+                $locked,
+                ['stock' => ['old' => $oldStock, 'new' => $newStock]],
+            );
 
             return $newStock;
         });
@@ -112,6 +122,14 @@ class StockController extends Controller
                     'user_id' => $request->user()->id,
                     'note' => $note,
                 ]);
+
+                AuditLogger::log(
+                    AuditLog::ACTION_STOCK_OPNAME,
+                    'Stok "'.$locked->name.'" diopname dari '.$oldStock.' menjadi '.$newStock
+                        .' (selisih '.($difference > 0 ? '+' : '').$difference.').',
+                    $locked,
+                    ['stock' => ['old' => $oldStock, 'new' => $newStock]],
+                );
             }
 
             return [$oldStock, $difference];
@@ -130,8 +148,17 @@ class StockController extends Controller
         $enabled = DB::transaction(function () use ($menu, $request) {
             $locked = Menu::query()->lockForUpdate()->findOrFail($menu->id);
 
-            if ($locked->track_stock) {
+            $wasTracked = $locked->track_stock;
+
+            if ($wasTracked) {
                 $locked->update(['track_stock' => false]);
+
+                AuditLogger::log(
+                    AuditLog::ACTION_STOCK_TRACKING,
+                    'Pelacakan stok "'.$locked->name.'" dinonaktifkan.',
+                    $locked,
+                    ['track_stock' => ['old' => true, 'new' => false]],
+                );
 
                 return false;
             }
@@ -155,6 +182,13 @@ class StockController extends Controller
                     'note' => 'Pelacakan stok diaktifkan',
                 ]);
             }
+
+            AuditLogger::log(
+                AuditLog::ACTION_STOCK_TRACKING,
+                'Pelacakan stok "'.$locked->name.'" diaktifkan.',
+                $locked,
+                ['track_stock' => ['old' => false, 'new' => true]],
+            );
 
             return true;
         });

@@ -23,6 +23,9 @@ Aplikasi kasir kantin multi-tenant untuk makan di tempat. Satu kasir dipakai ber
 - Harga menu boleh kosong (NULL). Menu tanpa harga tetap tampil redup di kasir, diletakkan di bawah menu berharga, dan tidak bisa dijual sampai harganya diisi di `/kelola/menu`.
 - Stok otomatis untuk menu yang dilacak: stok berkurang saat terjual, ditolak bila kurang, dan setiap perubahan tercatat di `stock_movements`.
 - Kelola stok di `/kelola/stok`: stok masuk, opname, saklar pelacakan, filter habis/menipis, serta laporan harian dan ringkasan mingguan.
+- Ganti password dari aplikasi lewat menu akun di kanan atas.
+- Log audit perubahan harga menu, stok, dan tenant di `/kelola/audit` (filter jenis, pencarian, dan rentang tanggal).
+- Backup database otomatis: `php artisan db:backup` menyimpan dump SQL ke `storage/app/backups`, menghapus berkas lama, dan dijadwalkan tiap hari pukul 23:30 WIB.
 - Data awal berisi harga menu dari foto kasir: Kedai Mamapin (4 kategori, 39 menu), Berkah Jaya (3 kategori, 40 menu), Tangkringan Salara (3 kategori, 67 menu), dan Warung Nasi Anugrah (3 kategori, 37 menu). Dapur Riung CIC memakai 176 produk dari laporan stok harian `list pujasera1.xlsx` (5 kategori); 12 produk sudah diberi harga tenant dari foto (harga kasir dihitung otomatis) dan 164 produk masih tanpa harga sampai diisi lewat `/kelola/menu`. Produk `Beng beng` diberi stok awal 100 sebagai contoh stok manual.
 - Penanda `tenants.is_own_business`: Dapur Riung CIC milik pengelola; Kedai Mamapin, Berkah Jaya, Tangkringan Salara, dan Warung Nasi Anugrah adalah mitra.
 
@@ -69,6 +72,12 @@ npm run build
 
 # Format kode PHP
 vendor/bin/pint
+
+# Backup database manual (dump SQL ke storage/app/backups)
+php artisan db:backup
+
+# Jalankan penjadwalan (di server, cukup cron schedule:run)
+php artisan schedule:run
 ```
 
 ## Deploy ke Hostinger
@@ -87,6 +96,8 @@ Ringkasnya:
    `php artisan db:seed --class=ProductionUserSeeder --force`, lalu
    `php artisan storage:link` dan `php artisan optimize`.
 5. Aktifkan SSL dan uji login, transaksi, riwayat, serta cetak struk.
+6. Daftarkan cron `php artisan schedule:run` tiap menit agar backup harian
+   berjalan, lalu uji `php artisan db:backup` sekali.
 
 ## Setup printer Bluetooth
 
@@ -129,15 +140,16 @@ Tombol **Cetak lewat browser** memakai `window.print()` dengan CSS `@media print
 ## Struktur singkat
 
 ```text
-app/Http/Controllers/         Controller web dan API
+app/Http/Controllers/         Controller web dan API (termasuk Audit)
 app/Http/Requests/            Form Request
-app/Models/                   Category, Menu, Tenant, Transaction, TransactionItem, StockMovement, User
-app/Services/                 TransactionService (termasuk cek dan pengurangan stok)
-database/seeders/             KantinSeeder (tenant/kategori/menu + harga dari data kasir) dan UserSeeder
+app/Models/                   Category, Menu, Tenant, Transaction, TransactionItem, StockMovement, AuditLog, User
+app/Services/                 TransactionService, AuditLogger
+database/seeders/             KantinSeeder (tenant/kategori/menu + harga), UserSeeder (lokal), ProductionUserSeeder (server)
 resources/js/components/      Komponen Vue layar kasir (termasuk ReceiptDialog)
 resources/js/lib/             escpos.js (builder), printer.js (Web Bluetooth), format.js, http.js
-resources/views/              Halaman Blade (kasir, riwayat, kelola tenant, harga menu, stok, login)
+resources/views/              Halaman Blade (kasir, riwayat, kelola tenant, harga menu, stok, audit, password, login)
 routes/web.php                Route web, auth, dan JSON
+routes/console.php            Jadwal backup harian
 ```
 
 ## Lisensi

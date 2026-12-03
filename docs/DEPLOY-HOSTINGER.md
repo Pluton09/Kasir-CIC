@@ -105,6 +105,10 @@ DB_DATABASE=nama_database
 DB_USERNAME=user_database
 DB_PASSWORD=password_database
 
+# Backup database (opsional; default memakai mysqldump dari PATH).
+MYSQLDUMP_PATH=mysqldump
+BACKUP_KEEP_DAYS=14
+
 SESSION_DRIVER=database
 SESSION_LIFETIME=120
 SESSION_SECURE_COOKIE=true
@@ -151,12 +155,9 @@ Password : CIC2026
 `kasir@kasir.cic` dipakai sebagai nama login. Aplikasi belum mengirim email,
 jadi domain email tersebut tidak perlu benar-benar aktif.
 
-Ganti password setelah login pertama. Belum ada halaman ganti password; untuk
-sementara gunakan perintah berikut di server:
-
-```bash
-php artisan tinker --execute="App\Models\User::where('email','kasir@kasir.cic')->update(['password'=>bcrypt('PASSWORD_BARU')]);"
-```
+Ganti password setelah login pertama lewat menu akun di kanan atas
+(**Ganti Password**). Masukkan kata sandi lama, kata sandi baru (minimal 8
+karakter), lalu konfirmasi. Tidak perlu tinker.
 
 Bila memakai Opsi B, pastikan `public_html/build` berisi hasil `npm run build`
 dan `public_html/images/logo-cic.png` ikut terunggah.
@@ -202,6 +203,37 @@ php artisan up
 Selalu ekspor database sebelum migrasi. Hostinger menyediakan backup harian di
 hPanel → Files → Backups. Unduh juga dump SQL berkala dari phpMyAdmin.
 
+### Backup database dari aplikasi
+
+Aplikasi bisa membuat dump SQL sendiri:
+
+```bash
+php artisan db:backup
+```
+
+Hasilnya disimpan di `storage/app/backups/kasir-YYYYMMDD-HHMMSS.sql`.
+Berkas yang lebih lama dari `BACKUP_KEEP_DAYS` (default 14 hari) dihapus
+otomatis. Perintah ini memakai binary `mysqldump`; bila tidak ditemukan,
+isi path absolutnya di `.env`:
+
+```dotenv
+MYSQLDUMP_PATH=/usr/bin/mysqldump
+BACKUP_KEEP_DAYS=14
+```
+
+Jadwalkan otomatis lewat cron hPanel (Advanced → Cron Jobs), jalankan tiap
+menit (atau tiap 5 menit bila paket hosting membatasi) agar Laravel Scheduler
+memutuskan sendiri kapan waktunya:
+
+```bash
+* * * * * cd /home/uXXXXXXX/kasir && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+
+Sesuaikan path folder dan binary PHP. Backup berjalan setiap hari pukul
+**23:30 WIB**. Uji sekali dengan `php artisan schedule:test` atau jalankan
+`php artisan db:backup` manual. Bila hosting menonaktifkan `exec`/`proc_open`,
+perintah ini akan gagal; gunakan backup hPanel sebagai gantinya.
+
 ## 9. Catatan keamanan
 
 - `APP_ENV=production`, `APP_DEBUG=false`, dan `APP_URL=https://...`.
@@ -214,7 +246,6 @@ hPanel → Files → Backups. Unduh juga dump SQL berkala dari phpMyAdmin.
 
 ## 10. Fitur yang belum ada (opsional)
 
-- Halaman ganti password dan manajemen pengguna.
-- Backup otomatis ke luar hosting.
-- Log audit perubahan harga/stok.
+- Manajemen beberapa pengguna (saat ini satu akun kasir).
+- Menyalin hasil backup ke penyimpanan luar hosting.
 - Mode offline/PWA untuk kasir saat internet putus.

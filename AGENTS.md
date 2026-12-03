@@ -104,6 +104,10 @@ Password : CIC2026
 - Deploy produksi mengikuti `docs/DEPLOY-HOSTINGER.md`: build aset di lokal, document root ke `public`, `.env` produksi, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, migrasi `--force`, lalu `php artisan optimize`. `APP_ENV=production` memaksa skema HTTPS lewat `AppServiceProvider`.
 - Seeder `KantinSeeder` berisi tenant, kategori, menu, dan harga dari data kasir (foto menu per tenant) per 1 Desember 2026. Produk Dapur Riung CIC diambil dari laporan stok harian `list pujasera1.xlsx` (Sheet 1): 5 kategori dan 176 produk. 12 produk sudah diberi harga tenant dari foto dan harga kasirnya dihitung otomatis; 164 produk lain tetap tanpa harga (NULL) sampai diisi manual. Seeder hanya berjalan lewat perintah eksplisit (`migrate:fresh --seed` atau `db:seed --class=KantinSeeder`), tidak otomatis di production.
 - Seeder `KantinSeeder` harus idempoten dan aman diulang: cari tenant lewat nama baru atau alias lama (`Tenant 4` → `Kedai Mamapin`, `Warmindo`/`Kedai Oriental` → `Berkah Jaya`, `Angkringan Salara` → `Tangkringan Salara`), isi harga hanya bila masih NULL, jangan menimpa harga/stok manual, dan selaraskan `sort_order` dengan urutan sidebar (Dapur Riung CIC, Kedai Mamapin, Berkah Jaya, Tangkringan Salara, Warung Nasi Anugrah). Daftar `tenant_prices` (modal dari foto) hanya mengisi menu yang `tenant_price` dan `price`-nya masih NULL. Stok awal (`initial_stock`) hanya diisi untuk menu yang stoknya masih 0 dan belum punya movement; contohnya `Beng beng` = 100. Menu dan kategori lama yang tidak ada di daftar dinonaktifkan (tidak dihapus). Pelacakan stok diatur ulang berdasarkan `is_own_business` tenant (own business = true, mitra = false).
+- Ganti password ada di `/akun/password` (`PasswordController`, `UpdatePasswordRequest`): wajib kata sandi lama, kata sandi baru minimal 8 karakter, dan konfirmasi cocok. Setelah berhasil, session diregenerasi.
+- Audit log disimpan di `audit_logs` lewat `App\Services\AuditLogger` dan ditampilkan di `/kelola/audit` (filter `aksi`, `q`, `dari`, `sampai`; 25 baris per halaman). Catat perubahan harga menu, stok masuk/opname/pelacakan, serta tenant baru/ubah/status. `changes` menyimpan `old` dan `new`. Jangan mencatat setiap penjualan karena sudah ada `stock_movements` dan riwayat transaksi.
+- Pencatatan audit stok dilakukan di dalam `DB::transaction` yang sama dengan perubahan stok agar tidak ada log tanpa perubahan. Log audit tidak bisa diubah/dihapus dari antarmuka.
+- Backup database memakai `php artisan db:backup` (`App\Console\Commands\BackupDatabase`) dengan `mysqldump` lewat `Process` dan disk `backups` (`storage/app/backups`). Tanpa library baru. `MYSQLDUMP_PATH` dan `BACKUP_KEEP_DAYS` diatur lewat `.env`; jadwal harian 23:30 WIB ada di `routes/console.php`. Di server, cron menjalankan `php artisan schedule:run` tiap menit.
 
 ## Setup printer Bluetooth
 
@@ -129,21 +133,25 @@ Password : CIC2026
 9. Cetak struk thermal Bluetooth (ESC/POS) + pengaturan printer + cadangan cetak browser.
 10. Stok otomatis: `is_own_business`, `track_stock`, `stock`, `stock_movements`, `/kelola/stok`, dan laporan stok harian/mingguan. Produk Dapur Riung CIC dilacak penuh; `Beng beng` diberi stok awal 100 sebagai contoh, dan penjualan 5 mengurangi stok menjadi 95.
 11. Harga tenant + margin: `menus.tenant_price`, `tenants.margin_percent`, snapshot `transaction_items.tenant_price`, hitung harga kasir otomatis (modal Rp 20.000 → jual Rp 25.000), modal/margin di riwayat dan panel pesanan, serta desain kasir baru bertema indigo/navy dengan kartu menu horizontal agar tidak menyerupai aplikasi kasir lain.
+12. Keamanan dan operasional: halaman ganti password, log audit harga/stok/tenant di `/kelola/audit`, serta backup database `db:backup` dengan jadwal harian dan panduan cron Hostinger.
 
 ## Struktur utama
 
 ```text
-app/Http/Controllers/         Controller web dan API (termasuk History, Tenant, MenuManagement, Stock)
-app/Http/Requests/            Form Request (termasuk RestockStockRequest, OpnameStockRequest)
-app/Models/                   Category, Menu, Tenant, Transaction, TransactionItem, StockMovement, User
-app/Services/                 TransactionService (nomor, total, snapshot tenant/menu, stok, tolak harga kosong, simpan)
+app/Http/Controllers/         Controller web dan API (termasuk History, Tenant, MenuManagement, Stock, Audit)
+app/Http/Controllers/Auth/    LoginController, PasswordController
+app/Http/Requests/            Form Request (termasuk RestockStockRequest, OpnameStockRequest, UpdatePasswordRequest)
+app/Models/                   Category, Menu, Tenant, Transaction, TransactionItem, StockMovement, AuditLog, User
+app/Services/                 TransactionService (nomor, total, snapshot tenant/menu, stok, tolak harga kosong, simpan), AuditLogger
+app/Console/Commands/         BackupDatabase (db:backup)
 database/migrations/          Skema database
 database/factories/           Factory model
 database/seeders/             KantinSeeder (tenant/kategori/menu + harga), UserSeeder (lokal), ProductionUserSeeder (server)
 resources/js/components/      Komponen Vue layar kasir (termasuk TenantSidebar, PaymentDialog, ReceiptDialog)
 resources/js/lib/             escpos.js (builder ESC/POS), printer.js (Web Bluetooth), format.js, http.js
-resources/views/              Halaman Blade (kasir, riwayat, kelola tenant, harga menu, stok, login)
+resources/views/              Halaman Blade (kasir, riwayat, kelola tenant, harga menu, stok, audit, password, login)
 routes/web.php                Route web, auth, dan JSON
+routes/console.php            Jadwal backup harian
 docs/prototype.html           Acuan tampilan layar kasir
 docs/DEPLOY-HOSTINGER.md      Panduan unggah ke Hostinger (document root, .env, migrasi, akun, SSL)
 ```

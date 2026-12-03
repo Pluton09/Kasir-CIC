@@ -572,6 +572,18 @@ body.is-login {
     color: #eef7f2;
     font-size: 13px;
     font-weight: 600;
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.user-chip:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
+.user-chip.on {
+    box-shadow: 0 0 0 2px rgba(124, 147, 255, 0.45);
 }
 
 .user-avatar {
@@ -633,6 +645,10 @@ body.is-login {
 .page {
     width: min(100%, 1040px);
     margin: 0 auto;
+}
+
+.page-narrow {
+    width: min(100%, 620px);
 }
 
 .page-head {
@@ -1029,6 +1045,93 @@ tr:last-child td {
     background: var(--card);
     color: var(--mut);
     text-align: center;
+}
+
+.stack-form {
+    display: grid;
+    gap: 14px;
+}
+
+.stack-form label {
+    display: grid;
+    gap: 6px;
+    color: var(--mut);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.stack-form input {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.form-actions .pri {
+    width: auto;
+}
+
+.audit-changes {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+}
+
+.audit-changes li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.audit-changes li > span {
+    color: var(--mut);
+    font-weight: 700;
+}
+
+.audit-changes s {
+    color: var(--mut);
+}
+
+.audit-changes b {
+    color: var(--tx);
+    font-weight: 700;
+}
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-top: 14px;
+}
+
+.pagination-info {
+    color: var(--mut);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.chip.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.nowrap {
+    white-space: nowrap;
 }
 
 .success {
@@ -2153,14 +2256,18 @@ tr:last-child td {
     .topbar-nav {
         order: 4;
         width: 100%;
-        justify-content: space-between;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .topbar-nav a {
-        flex: 1 1 auto;
+        flex: 0 0 auto;
         text-align: center;
         padding: 6px 8px;
         font-size: 13px;
+        white-space: nowrap;
     }
 
     .search-wrap {

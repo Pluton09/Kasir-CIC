@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateMenuPriceRequest;
+use App\Models\AuditLog;
 use App\Models\Menu;
 use App\Models\Tenant;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class MenuManagementController extends Controller
@@ -51,6 +54,9 @@ class MenuManagementController extends Controller
 
     public function updatePrice(UpdateMenuPriceRequest $request, Menu $menu): RedirectResponse
     {
+        $oldTenantPrice = $menu->tenant_price;
+        $oldPrice = $menu->price;
+
         $tenantPrice = $request->filled('tenant_price')
             ? $request->integer('tenant_price')
             : null;
@@ -68,10 +74,31 @@ class MenuManagementController extends Controller
             $price = Menu::priceFromTenantPrice($tenantPrice, $margin);
         }
 
-        $menu->update([
-            'tenant_price' => $tenantPrice,
-            'price' => $price,
-        ]);
+        DB::transaction(function () use ($menu, $tenantPrice, $price, $oldTenantPrice, $oldPrice) {
+            $menu->update([
+                'tenant_price' => $tenantPrice,
+                'price' => $price,
+            ]);
+
+            $changes = [];
+
+            if ($oldTenantPrice !== $tenantPrice) {
+                $changes['tenant_price'] = ['old' => $oldTenantPrice, 'new' => $tenantPrice];
+            }
+
+            if ($oldPrice !== $price) {
+                $changes['price'] = ['old' => $oldPrice, 'new' => $price];
+            }
+
+            if ($changes !== []) {
+                AuditLogger::log(
+                    AuditLog::ACTION_MENU_PRICE,
+                    'Harga "'.$menu->name.'" diperbarui.',
+                    $menu,
+                    $changes,
+                );
+            }
+        });
 
         return back()->with('success', 'Harga "'.$menu->name.'" disimpan.');
     }

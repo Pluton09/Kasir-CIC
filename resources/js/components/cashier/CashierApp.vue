@@ -255,6 +255,7 @@ onMounted(loadMenus);
                 <a href="/kelola/menu">Harga Menu</a>
                 <a href="/kelola/stok">Stok</a>
                 <a href="/kelola">Kelola</a>
+                <a href="/kelola/audit">Audit</a>
             </nav>
 
             <div class="search-wrap">
@@ -273,10 +274,10 @@ onMounted(loadMenus);
             </div>
 
             <div class="topbar-actions">
-                <span class="user-chip" :title="userName">
+                <a href="/akun/password" class="user-chip" :title="'Ganti password · ' + userName">
                     <span class="user-avatar" aria-hidden="true">{{ userName.slice(0, 1).toUpperCase() }}</span>
                     <span class="user-chip-name">{{ userName }}</span>
-                </span>
+                </a>
                 <form method="POST" action="/logout" class="logout-form">
                     <input type="hidden" name="_token" :value="token">
                     <button type="submit" class="btn-topbar-logout">Keluar</button>

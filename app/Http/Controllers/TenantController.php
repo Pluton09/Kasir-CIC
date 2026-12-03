@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Tenant;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -31,12 +34,20 @@ class TenantController extends Controller
             'margin_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
         ], $this->messages());
 
-        Tenant::create([
-            'name' => $data['name'],
-            'sort_order' => $data['sort_order'] ?? ((int) Tenant::max('sort_order') + 1),
-            'margin_percent' => $data['margin_percent'] ?? 25,
-            'is_active' => true,
-        ]);
+        DB::transaction(function () use ($data) {
+            $tenant = Tenant::create([
+                'name' => $data['name'],
+                'sort_order' => $data['sort_order'] ?? ((int) Tenant::max('sort_order') + 1),
+                'margin_percent' => $data['margin_percent'] ?? 25,
+                'is_active' => true,
+            ]);
+
+            AuditLogger::log(
+                AuditLog::ACTION_TENANT_CREATE,
+                'Tenant "'.$tenant->name.'" ditambahkan.',
+                $tenant,
+            );
+        });
 
         return back()->with('success', 'Tenant "'.$data['name'].'" ditambahkan.');
     }
@@ -54,18 +65,59 @@ class TenantController extends Controller
             'margin_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
         ], $this->messages());
 
-        $tenant->update([
-            'name' => $data['name'],
-            'sort_order' => $data['sort_order'] ?? $tenant->sort_order,
-            'margin_percent' => $data['margin_percent'] ?? $tenant->margin_percent,
-        ]);
+        $newSortOrder = $data['sort_order'] ?? $tenant->sort_order;
+        $newMargin = $data['margin_percent'] ?? $tenant->margin_percent;
+
+        $changes = [];
+
+        if ($tenant->name !== $data['name']) {
+            $changes['name'] = ['old' => $tenant->name, 'new' => $data['name']];
+        }
+
+        if ($tenant->sort_order !== $newSortOrder) {
+            $changes['sort_order'] = ['old' => $tenant->sort_order, 'new' => $newSortOrder];
+        }
+
+        if ($tenant->margin_percent !== $newMargin) {
+            $changes['margin_percent'] = ['old' => $tenant->margin_percent, 'new' => $newMargin];
+        }
+
+        DB::transaction(function () use ($tenant, $data, $newSortOrder, $newMargin, $changes) {
+            $tenant->update([
+                'name' => $data['name'],
+                'sort_order' => $newSortOrder,
+                'margin_percent' => $newMargin,
+            ]);
+
+            if ($changes !== []) {
+                AuditLogger::log(
+                    AuditLog::ACTION_TENANT_UPDATE,
+                    'Tenant "'.$tenant->name.'" diperbarui.',
+                    $tenant,
+                    $changes,
+                );
+            }
+        });
 
         return back()->with('success', 'Tenant "'.$data['name'].'" disimpan.');
     }
 
     public function toggle(Tenant $tenant): RedirectResponse
     {
-        $tenant->update(['is_active' => ! $tenant->is_active]);
+        $wasActive = $tenant->is_active;
+
+        DB::transaction(function () use ($tenant, $wasActive) {
+            $tenant->update(['is_active' => ! $wasActive]);
+
+            $status = $tenant->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+            AuditLogger::log(
+                AuditLog::ACTION_TENANT_STATUS,
+                'Tenant "'.$tenant->name.'" '.$status.'.',
+                $tenant,
+                ['is_active' => ['old' => $wasActive, 'new' => $tenant->is_active]],
+            );
+        });
 
         $status = $tenant->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
