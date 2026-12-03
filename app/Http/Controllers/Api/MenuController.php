@@ -21,6 +21,9 @@ class MenuController extends Controller
                     ->orderBy('id'),
                 'categories.menus' => fn ($menu) => $menu
                     ->where('is_active', true)
+                    // Menu yang sudah berharga tampil lebih dulu; menu yang
+                    // belum diisi harga diletakkan di bawah.
+                    ->orderByRaw('CASE WHEN price IS NULL THEN 1 ELSE 0 END')
                     ->orderBy('name'),
             ])
             ->orderBy('sort_order')
@@ -39,6 +42,7 @@ class MenuController extends Controller
                         'category_id' => $menu->category_id,
                         'name' => $menu->name,
                         'price' => $menu->price,
+                        'tenant_price' => $menu->tenant_price,
                         'track_stock' => $menu->track_stock,
                         'stock' => $menu->stock,
                     ])->values(),

@@ -88,6 +88,40 @@ class TransactionApiTest extends TestCase
         ]);
     }
 
+    public function test_snapshot_harga_tenant_dan_harga_kasir_disimpan(): void
+    {
+        $menu = $this->createMenu(25000);
+        $menu->update(['tenant_price' => 20000]);
+
+        $this->actingAs($this->user)->postJson('/api/transactions', [
+            'payment_method' => 'Tunai',
+            'paid_amount' => 50000,
+            'items' => [
+                ['menu_id' => $menu->id, 'qty' => 2],
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('items.0.price', 25000)
+            ->assertJsonPath('items.0.tenant_price', 20000)
+            ->assertJsonPath('items.0.subtotal', 50000);
+
+        $this->assertDatabaseHas('transaction_items', [
+            'menu_id' => $menu->id,
+            'price' => 25000,
+            'tenant_price' => 20000,
+            'qty' => 2,
+            'subtotal' => 50000,
+        ]);
+
+        // Snapshot tidak berubah saat harga menu diubah setelah transaksi.
+        $menu->update(['price' => 30000, 'tenant_price' => 22000]);
+
+        $this->assertDatabaseHas('transaction_items', [
+            'menu_id' => $menu->id,
+            'price' => 25000,
+            'tenant_price' => 20000,
+        ]);
+    }
+
     public function test_snapshot_harga_item_tetap_utuh_setelah_harga_menu_diubah(): void
     {
         $menu = $this->createMenu(6000);

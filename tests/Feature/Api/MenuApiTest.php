@@ -129,6 +129,34 @@ class MenuApiTest extends TestCase
             ->assertJsonPath('tenants.0.categories.0.menus.0.stock', 45);
     }
 
+    public function test_menu_berharga_diurutkan_di_atas_menu_tanpa_harga(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create(['name' => 'Warmindo', 'is_active' => true]);
+        $category = Category::factory()->create([
+            'tenant_id' => $tenant->id,
+            'is_active' => true,
+        ]);
+
+        Menu::factory()->create([
+            'category_id' => $category->id,
+            'name' => 'Aaa Belum Harga',
+            'price' => null,
+            'is_active' => true,
+        ]);
+        Menu::factory()->create([
+            'category_id' => $category->id,
+            'name' => 'Zzz Sudah Harga',
+            'price' => 10000,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)->getJson('/api/menus')
+            ->assertOk()
+            ->assertJsonPath('tenants.0.categories.0.menus.0.name', 'Zzz Sudah Harga')
+            ->assertJsonPath('tenants.0.categories.0.menus.1.name', 'Aaa Belum Harga');
+    }
+
     public function test_menu_tanpa_harga_tetap_muncul_dengan_price_null(): void
     {
         $user = User::factory()->create();

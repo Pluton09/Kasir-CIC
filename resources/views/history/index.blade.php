@@ -22,6 +22,7 @@
                     </span>
                     <strong><x-rupiah :value="$row->total" /></strong>
                     <small>{{ (int) $row->qty }} item terjual</small>
+                    <small>Modal tenant <x-rupiah :value="$row->tenant_total" /> · Margin <x-rupiah :value="$row->margin" /></small>
                 </div>
             @empty
                 <div class="card summary">
@@ -35,6 +36,7 @@
                 <span>Total hari ini</span>
                 <strong><x-rupiah :value="$grandTotal" /></strong>
                 <small>{{ $transactions->count() }} transaksi</small>
+                <small>Modal tenant <x-rupiah :value="$grandTenantTotal" /> · Margin <x-rupiah :value="$grandMargin" /></small>
             </div>
         </div>
 
@@ -64,6 +66,8 @@
                             <tr>
                                 <th>Tenant</th>
                                 <th>Menu</th>
+                                <th class="num">Harga tenant</th>
+                                <th class="num">Harga kasir</th>
                                 <th class="num">Qty</th>
                                 <th class="num">Subtotal</th>
                             </tr>
@@ -73,6 +77,14 @@
                                 <tr>
                                     <td class="tenant-name">{{ $item->tenant_name ?: 'Tanpa tenant' }}</td>
                                     <td>{{ $item->menu_name }}</td>
+                                    <td class="num">
+                                        @if ($item->tenant_price !== null)
+                                            <x-rupiah :value="$item->tenant_price" />
+                                        @else
+                                            <span class="mut">—</span>
+                                        @endif
+                                    </td>
+                                    <td class="num"><x-rupiah :value="$item->price" /></td>
                                     <td class="num">{{ $item->qty }}</td>
                                     <td class="num"><x-rupiah :value="$item->subtotal" /></td>
                                 </tr>
@@ -81,9 +93,18 @@
                     </table>
                 </div>
 
+                @php
+                    $tenantCost = $transaction->items->sum(
+                        fn ($item) => ($item->tenant_price ?? $item->price) * $item->qty
+                    );
+                    $margin = $transaction->total - $tenantCost;
+                @endphp
+
                 <div class="tx-foot">
                     <span>Diterima <x-rupiah :value="$transaction->paid_amount" /></span>
                     <span>Kembalian <x-rupiah :value="$transaction->change_amount" /></span>
+                    <span>Modal tenant <x-rupiah :value="$tenantCost" /></span>
+                    <span>Margin <x-rupiah :value="$margin" /></span>
                     <strong>Total <x-rupiah :value="$transaction->total" /></strong>
                 </div>
             </section>

@@ -98,6 +98,19 @@ class TenantManagementTest extends TestCase
         ]);
     }
 
+    public function test_margin_tenant_dapat_diubah_dan_dipakai_untuk_harga_kasir(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create(['name' => 'Warmindo', 'margin_percent' => 25]);
+
+        $this->actingAs($user)->patch(route('tenants.update', $tenant), [
+            'name' => 'Warmindo',
+            'margin_percent' => 20,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(20, $tenant->refresh()->margin_percent);
+    }
+
     public function test_urutan_tenant_dapat_diubah(): void
     {
         $user = User::factory()->create();

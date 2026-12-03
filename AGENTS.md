@@ -57,9 +57,11 @@ Password : password
 - Metode bayar: `Tunai`, `QRIS`, `Transfer`.
 - Tunai: kasir memasukkan uang diterima; kembalian dihitung otomatis. Uang diterima tidak boleh kurang dari total.
 - QRIS/Transfer: konfirmasi manual “sudah lunas”. Belum ada payment gateway.
-- Harga item transaksi adalah snapshot. Perubahan harga menu tidak boleh mengubah riwayat. `transaction_items.price` selalu terisi (NOT NULL).
-- Harga menu boleh kosong (`menus.price` NULL) yang berarti “harga belum diisi”, bukan gratis dan bukan 0. Menu tanpa harga tetap tampil di kasir dengan kartu redup, tetapi tidak bisa ditambahkan ke pesanan; `POST /api/transactions` juga menolaknya.
-- Harga diisi cepat lewat `/kelola/menu`: tabel per tenant, isian harga inline, simpan per baris, dan filter “hanya yang belum berharga”. Validasi harga: bilangan bulat, minimal 0.
+- Harga item transaksi adalah snapshot. Perubahan harga menu tidak boleh mengubah riwayat. `transaction_items.price` selalu terisi (NOT NULL) dan `transaction_items.tenant_price` menyimpan snapshot harga tenant (modal) saat transaksi.
+- Harga menu dua lapis: `menus.tenant_price` = harga tenant/modal, `menus.price` = harga jual kasir. Harga jual dihitung server: `ceil(tenant_price × (100 + tenants.margin_percent) / 100 / 500) × 500`, sehingga modal Rp 20.000 dengan margin 25% menjadi Rp 25.000. Frontend tidak boleh mengirim atau menghitung harga jual.
+- Margin disimpan per tenant di `tenants.margin_percent` (default 25%, rentang 0–100), diubah lewat `/kelola`. Harga kasir tetap bisa diisi manual bila perlu; bila dikosongkan, server menghitungnya dari harga tenant + margin.
+- Harga menu boleh kosong (`menus.price` NULL) yang berarti “harga belum diisi”, bukan gratis dan bukan 0. Menu tanpa harga tetap tampil di kasir dengan kartu redup, diletakkan setelah menu berharga, tetapi tidak bisa ditambahkan ke pesanan; `POST /api/transactions` juga menolaknya.
+- Harga diisi cepat lewat `/kelola/menu`: tabel per tenant, isian harga tenant + harga kasir inline, simpan per baris, dan filter “hanya yang belum berharga”. Validasi harga: bilangan bulat, minimal 0.
 - Nama tenant pada item transaksi juga snapshot (`transaction_items.tenant_id`, `tenant_name`). Server mengisinya dari database; frontend tidak mengirim tenant.
 - Total, subtotal, dan kembalian selalu dihitung di server. Jangan percaya nilai total dari frontend.
 - Struk dicetak dari respons server (`code`, `created_at`, `items`, `total`, `paid_amount`, `change_amount`), bukan hitungan ulang di frontend.
@@ -68,7 +70,7 @@ Password : password
 - Transaksi dan item disimpan dalam satu `DB::transaction`.
 - Nomor transaksi: `TRX-YYYYMMDD-001`, reset setiap hari. Dibuat aman dari race condition memakai tabel `sequences` dengan `lockForUpdate()`.
 - Kategori, menu, atau tenant nonaktif tidak muncul di kasir dan ditolak oleh `POST /api/transactions`. Data transaksi lama tetap utuh.
-- Riwayat hari ini (WIB) menampilkan ringkasan total penjualan per tenant dari `transaction_items`.
+- Riwayat hari ini (WIB) menampilkan ringkasan total penjualan per tenant dari `transaction_items`, termasuk modal tenant (`SUM(COALESCE(tenant_price, price) * qty)`) dan margin per tenant serta total keseluruhan.
 - `tenants.is_own_business` menandai tenant milik pengelola. Dapur Riung CIC = true; Kedai Mamapin, Berkah Jaya, Tangkringan Salara, dan Warung Nasi Anugrah = false.
 - Ringkasan `/riwayat` memberi label “milik pengelola” atau “mitra”, dan tenant milik pengelola tampil lebih dulu.
 - `menus.track_stock` dan `menus.stock` hanya dipakai untuk menu yang dilacak. Menu mitra tidak dilacak dan selalu tersedia. Semua produk Dapur Riung CIC dilacak; stok awalnya 0, kecuali contoh `Beng beng` yang diisi 100 dari seeder.
@@ -81,9 +83,9 @@ Password : password
 ## Aturan teknis
 
 - Route JSON (`/api/menus`, `/api/transactions`) diletakkan di `routes/web.php` di dalam middleware `auth`, bukan `routes/api.php`, agar session auth dan CSRF Laravel bekerja.
-- `GET /api/menus` mengembalikan tenant aktif, masing-masing berisi kategori aktif dan menu aktif, termasuk `track_stock` dan `stock`.
-- Kelola tenant (tambah, ubah nama, urutan, aktif/nonaktif) ada di `/kelola`. Tenant baru tidak di-hardcode.
-- Kelola harga menu ada di `/kelola/menu` (tabel per tenant, simpan per baris, filter `?kosong=1`).
+- `GET /api/menus` mengembalikan tenant aktif, masing-masing berisi kategori aktif dan menu aktif, termasuk `tenant_price`, `track_stock`, dan `stock`. Menu yang sudah berharga diurutkan lebih dulu, menu tanpa harga di bawah.
+- Kelola tenant (tambah, ubah nama, urutan, margin, aktif/nonaktif) ada di `/kelola`. Tenant baru tidak di-hardcode.
+- Kelola harga menu ada di `/kelola/menu` (tabel per tenant, isian harga tenant + harga kasir inline, simpan per baris, filter `?kosong=1`). Bila harga kasir dikosongkan, server menghitungnya dari harga tenant + `tenants.margin_percent`.
 - Kelola stok ada di `/kelola/stok` (filter `tenant`, `kategori`, `q`, `habis`, `menipis`, `semua`; aksi `stocks.restock`, `stocks.opname`, `stocks.toggle`). Stok masuk minimal 1, opname minimal 0 dan wajib catatan.
 - Layar kasir menampilkan `Stok N` pada kartu menu terlacak, menandai `Habis` saat stok 0, dan membatasi qty keranjang sesuai stok. Stok dimuat ulang setelah transaksi sukses.
 - Login memakai email + password, maksimal 5 percobaan per menit per email + IP, dan session diregenerasi setelah login berhasil.
@@ -99,8 +101,8 @@ Password : password
 - Halaman kelola menu/kategori dibuat sederhana, bukan back office lengkap.
 - Test fitur menggunakan `RefreshDatabase`; pastikan tidak menyentuh database `kasir`.
 - Seeder user hanya berjalan di environment `local`.
-- Seeder `KantinSeeder` berisi tenant, kategori, menu, dan harga dari data kasir (foto menu per tenant) per 1 Desember 2026. Produk Dapur Riung CIC diambil dari laporan stok harian `list pujasera1.xlsx` (Sheet 1): 5 kategori dan 176 produk tanpa harga (NULL) karena file sumber tidak memuat harga. Seeder hanya berjalan lewat perintah eksplisit (`migrate:fresh --seed` atau `db:seed --class=KantinSeeder`), tidak otomatis di production.
-- Seeder `KantinSeeder` harus idempoten dan aman diulang: cari tenant lewat nama baru atau alias lama (`Tenant 4` → `Kedai Mamapin`, `Warmindo`/`Kedai Oriental` → `Berkah Jaya`, `Angkringan Salara` → `Tangkringan Salara`), isi harga hanya bila masih NULL, jangan menimpa harga/stok manual, dan selaraskan `sort_order` dengan urutan sidebar (Dapur Riung CIC, Kedai Mamapin, Berkah Jaya, Tangkringan Salara, Warung Nasi Anugrah). Stok awal (`initial_stock`) hanya diisi untuk menu yang stoknya masih 0 dan belum punya movement; contohnya `Beng beng` = 100. Menu dan kategori lama yang tidak ada di daftar dinonaktifkan (tidak dihapus). Pelacakan stok diatur ulang berdasarkan `is_own_business` tenant (own business = true, mitra = false).
+- Seeder `KantinSeeder` berisi tenant, kategori, menu, dan harga dari data kasir (foto menu per tenant) per 1 Desember 2026. Produk Dapur Riung CIC diambil dari laporan stok harian `list pujasera1.xlsx` (Sheet 1): 5 kategori dan 176 produk. 12 produk sudah diberi harga tenant dari foto dan harga kasirnya dihitung otomatis; 164 produk lain tetap tanpa harga (NULL) sampai diisi manual. Seeder hanya berjalan lewat perintah eksplisit (`migrate:fresh --seed` atau `db:seed --class=KantinSeeder`), tidak otomatis di production.
+- Seeder `KantinSeeder` harus idempoten dan aman diulang: cari tenant lewat nama baru atau alias lama (`Tenant 4` → `Kedai Mamapin`, `Warmindo`/`Kedai Oriental` → `Berkah Jaya`, `Angkringan Salara` → `Tangkringan Salara`), isi harga hanya bila masih NULL, jangan menimpa harga/stok manual, dan selaraskan `sort_order` dengan urutan sidebar (Dapur Riung CIC, Kedai Mamapin, Berkah Jaya, Tangkringan Salara, Warung Nasi Anugrah). Daftar `tenant_prices` (modal dari foto) hanya mengisi menu yang `tenant_price` dan `price`-nya masih NULL. Stok awal (`initial_stock`) hanya diisi untuk menu yang stoknya masih 0 dan belum punya movement; contohnya `Beng beng` = 100. Menu dan kategori lama yang tidak ada di daftar dinonaktifkan (tidak dihapus). Pelacakan stok diatur ulang berdasarkan `is_own_business` tenant (own business = true, mitra = false).
 
 ## Setup printer Bluetooth
 
@@ -122,9 +124,10 @@ Password : password
 5. Riwayat + kelola tenant/menu/kategori + penyempurnaan login.
 6. Tenant ganda: sidebar tenant, keranjang lintas tenant, snapshot tenant, ringkasan per tenant.
 7. Harga menu kosong: `price` NULL, kartu redup di kasir, isi harga inline di `/kelola/menu`.
-8. Data menu dan harga dari foto kasir: Kedai Mamapin (4 kategori, 39 menu), Berkah Jaya (3 kategori, 40 menu), Tangkringan Salara (3 kategori, 67 menu), dan Warung Nasi Anugrah (3 kategori, 37 menu). Dapur Riung CIC memakai 176 produk dari laporan stok harian (5 kategori) tanpa harga sampai diisi manual. Urutan tenant di `/kelola` diselaraskan.
+8. Data menu dan harga dari foto kasir: Kedai Mamapin (4 kategori, 39 menu), Berkah Jaya (3 kategori, 40 menu), Tangkringan Salara (3 kategori, 67 menu), dan Warung Nasi Anugrah (3 kategori, 37 menu). Dapur Riung CIC memakai 176 produk dari laporan stok harian (5 kategori); 12 produk diberi harga tenant dari foto dan sisanya diisi manual. Urutan tenant di `/kelola` diselaraskan.
 9. Cetak struk thermal Bluetooth (ESC/POS) + pengaturan printer + cadangan cetak browser.
 10. Stok otomatis: `is_own_business`, `track_stock`, `stock`, `stock_movements`, `/kelola/stok`, dan laporan stok harian/mingguan. Produk Dapur Riung CIC dilacak penuh; `Beng beng` diberi stok awal 100 sebagai contoh, dan penjualan 5 mengurangi stok menjadi 95.
+11. Harga tenant + margin: `menus.tenant_price`, `tenants.margin_percent`, snapshot `transaction_items.tenant_price`, hitung harga kasir otomatis (modal Rp 20.000 → jual Rp 25.000), modal/margin di riwayat dan panel pesanan, serta desain kasir baru bertema indigo/navy dengan kartu menu horizontal agar tidak menyerupai aplikasi kasir lain.
 
 ## Struktur utama
 

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['category_id', 'name', 'price', 'is_active', 'track_stock', 'stock'])]
+#[Fillable(['category_id', 'name', 'price', 'tenant_price', 'is_active', 'track_stock', 'stock'])]
 class Menu extends Model
 {
     /** @use HasFactory<MenuFactory> */
@@ -20,10 +20,23 @@ class Menu extends Model
     {
         return [
             'price' => 'integer',
+            'tenant_price' => 'integer',
             'is_active' => 'boolean',
             'track_stock' => 'boolean',
             'stock' => 'integer',
         ];
+    }
+
+    /**
+     * Harga jual kasir dari harga tenant + margin tenant. Dibulatkan ke atas
+     * ke kelipatan Rp 500 agar hasilnya mudah dibayar tunai.
+     */
+    public static function priceFromTenantPrice(int $tenantPrice, int $marginPercent): int
+    {
+        $marginPercent = max(0, $marginPercent);
+        $raw = $tenantPrice * (100 + $marginPercent) / 100;
+
+        return (int) (ceil($raw / 500) * 500);
     }
 
     public function category(): BelongsTo

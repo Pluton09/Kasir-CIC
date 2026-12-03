@@ -77,6 +77,7 @@ const orderLines = computed(() => {
                 menu,
                 qty,
                 subtotal: menu.price * qty,
+                tenantSubtotal: (menu.tenant_price ?? menu.price) * qty,
             };
         })
         .filter(Boolean);
@@ -87,11 +88,16 @@ const orderGroups = computed(() => {
         .map((tenant) => {
             const lines = orderLines.value.filter((line) => line.menu.tenant_id === tenant.id);
 
+            const subtotal = lines.reduce((sum, line) => sum + line.subtotal, 0);
+            const tenantSubtotal = lines.reduce((sum, line) => sum + line.tenantSubtotal, 0);
+
             return {
                 tenantId: tenant.id,
                 tenantName: tenant.name,
                 lines,
-                subtotal: lines.reduce((sum, line) => sum + line.subtotal, 0),
+                subtotal,
+                tenantSubtotal,
+                margin: subtotal - tenantSubtotal,
             };
         })
         .filter((group) => group.lines.length > 0);

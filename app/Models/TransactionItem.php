@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'menu_id',
     'menu_name',
     'price',
+    'tenant_price',
     'qty',
     'subtotal',
 ])]
@@ -28,6 +29,7 @@ class TransactionItem extends Model
         return [
             'tenant_id' => 'integer',
             'price' => 'integer',
+            'tenant_price' => 'integer',
             'qty' => 'integer',
             'subtotal' => 'integer',
         ];

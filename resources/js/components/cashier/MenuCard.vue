@@ -35,30 +35,29 @@ const label = computed(() => {
         type="button"
         class="menu-card"
         :class="{ unpriced: !hasPrice, 'out-of-stock': isOutOfStock }"
+        :style="{ '--menu-accent': colorFromName(menu.name) }"
         :aria-label="label"
         :disabled="isDisabled"
         @click="$emit('add', menu)"
     >
-        <span
-            class="menu-thumb"
-            :style="{ backgroundColor: colorFromName(menu.name) }"
-        >
-            <span class="menu-thumb-label">{{ initials(menu.name) }}</span>
-            <span v-if="hasPrice && !isOutOfStock" class="menu-add-badge" aria-hidden="true">+</span>
+        <span class="menu-top">
+            <span class="menu-avatar" aria-hidden="true">{{ initials(menu.name) }}</span>
+            <span class="menu-name">{{ menu.name }}</span>
         </span>
 
-        <span class="menu-body">
-            <span class="menu-name">{{ menu.name }}</span>
+        <span class="menu-bottom">
             <span class="menu-price">
                 {{ hasPrice ? rupiah(menu.price) : 'Harga belum diisi' }}
             </span>
             <span
-                v-if="isTracked"
+                v-if="isTracked && hasPrice"
                 class="menu-stock"
                 :class="{ empty: isOutOfStock }"
             >
                 {{ isOutOfStock ? 'Habis' : `Stok ${stock}` }}
             </span>
         </span>
+
+        <span v-if="hasPrice && !isOutOfStock" class="menu-add-badge" aria-hidden="true">+</span>
     </button>
 </template>

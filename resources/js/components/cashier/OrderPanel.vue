@@ -90,6 +90,10 @@ defineEmits([
                     <small>{{ rupiah(group.subtotal) }}</small>
                 </h3>
 
+                <p class="order-group-margin">
+                    Modal tenant {{ rupiah(group.tenantSubtotal) }} · margin {{ rupiah(group.margin) }}
+                </p>
+
                 <OrderLine
                     v-for="line in group.lines"
                     :key="line.menu.id"

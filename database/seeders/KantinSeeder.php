@@ -13,11 +13,13 @@ use Illuminate\Database\Seeder;
  *
  * Daftar menu dan harga mitra diambil dari data kasir (foto menu per tenant)
  * pada 1 Desember 2026. Produk Dapur Riung CIC diambil dari laporan stok
- * harian "list pujasera1.xlsx" (Sheet 1) yang belum memuat harga, jadi menu
- * pengelola sengaja dibiarkan tanpa harga sampai diisi lewat Kelola Menu.
- * Harga hanya diisi kalau masih kosong, jadi harga yang sudah diubah manual
- * lewat halaman Kelola Menu tidak ditimpa. Menu lama yang tidak ada di daftar
- * dinonaktifkan (tidak dihapus) agar riwayat transaksi tetap utuh.
+ * harian "list pujasera1.xlsx" (Sheet 1). Harga tenant untuk sebagian produk
+ * Dapur Riung CIC diambil dari foto harga; harga kasirnya dihitung dari
+ * margin tenant (default 25%). Menu yang belum ada di foto tetap tanpa harga
+ * dan tampil di bawah menu berharga. Harga hanya diisi kalau masih kosong,
+ * jadi harga yang sudah diubah manual lewat halaman Kelola Menu tidak
+ * ditimpa. Menu lama yang tidak ada di daftar dinonaktifkan (tidak dihapus)
+ * agar riwayat transaksi tetap utuh.
  *
  * Seeder ini tidak dijalankan otomatis oleh aplikasi. Jalankan hanya lewat
  * perintah eksplisit, misalnya:
@@ -58,6 +60,12 @@ class KantinSeeder extends Seeder
                 }
             }
 
+            // Harga tenant dari foto hanya dipakai untuk menu yang belum
+            // punya harga sama sekali. Harga kasir dihitung dari margin.
+            if (! empty($tenantData['tenant_prices'])) {
+                $this->applyTenantPrices($tenant, $tenantData['tenant_prices']);
+            }
+
             // Stok awal hanya diisi untuk menu yang belum punya pergerakan
             // stok. Stok yang sudah diubah manual tidak ditimpa.
             if (! empty($tenantData['initial_stock'])) {
@@ -92,6 +100,34 @@ class KantinSeeder extends Seeder
         Menu::query()
             ->whereHas('category.tenant', fn ($query) => $query->where('is_own_business', false))
             ->update(['track_stock' => false]);
+    }
+
+    /**
+     * Isi harga tenant dari foto, lalu hitung harga jual kasir dari margin
+     * tenant. Hanya menu yang belum punya harga tenant dan harga kasir yang
+     * disentuh, sehingga perubahan manual tidak ditimpa saat seeder diulang.
+     *
+     * @param  array<string, int>  $prices
+     */
+    private function applyTenantPrices(Tenant $tenant, array $prices): void
+    {
+        $margin = (int) ($tenant->margin_percent ?? 25);
+
+        foreach ($prices as $menuName => $tenantPrice) {
+            $menu = Menu::query()
+                ->whereHas('category', fn ($query) => $query->where('tenant_id', $tenant->id))
+                ->where('name', $menuName)
+                ->first();
+
+            if ($menu === null || $menu->tenant_price !== null || $menu->price !== null) {
+                continue;
+            }
+
+            $menu->update([
+                'tenant_price' => $tenantPrice,
+                'price' => Menu::priceFromTenantPrice($tenantPrice, $margin),
+            ]);
+        }
     }
 
     /**
@@ -177,13 +213,27 @@ class KantinSeeder extends Seeder
         return [
             [
                 // Tenant milik pengelola. Daftar produk diambil dari laporan
-                // stok harian "list pujasera1.xlsx" (Sheet 1). File itu belum
-                // memuat harga, jadi semua menu sengaja dibiarkan tanpa harga
-                // (NULL) dan harganya diisi lewat halaman Kelola Menu.
+                // stok harian "list pujasera1.xlsx" (Sheet 1). Harga tenant di
+                // bawah ini diambil dari foto harga yang cocok dengan produk;
+                // sisanya sengaja NULL dan diisi lewat halaman Kelola Menu.
                 'name' => 'Dapur Riung CIC',
                 'sort_order' => 0,
                 'is_active' => true,
                 'is_own_business' => true,
+                'tenant_prices' => [
+                    'Keripik Pedes DR' => 5000,
+                    'anak mas' => 2000,
+                    'Adem Sari Botol' => 10000,
+                    'Adem Sari Kaleng' => 8000,
+                    'Antangin' => 5000,
+                    'Aqua 600ml' => 5000,
+                    'Aqua 1500ml' => 10000,
+                    'pocky' => 7000,
+                    'roma' => 11000,
+                    'Malkist' => 11000,
+                    'Roma Sandwich' => 12000,
+                    'Sari gandum' => 12000,
+                ],
                 'initial_stock' => [
                     'Beng beng' => 100,
                 ],

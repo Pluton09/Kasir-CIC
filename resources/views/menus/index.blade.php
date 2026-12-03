@@ -6,7 +6,7 @@
     <div class="page">
         <div class="page-head">
             <h1>Kelola Harga Menu</h1>
-            <p>Menu tanpa harga tetap tampil di kasir, tetapi tidak bisa dijual sampai harganya diisi.</p>
+            <p>Isi harga tenant (modal), lalu harga kasir dihitung dari margin tenant. Menu tanpa harga tetap tampil di kasir, tetapi belum bisa dijual.</p>
         </div>
 
         @if ($errors->any())
@@ -48,6 +48,7 @@
                     <span class="badge {{ $tenant->is_active ? 'on' : 'off' }}">
                         {{ $tenant->is_active ? 'Aktif' : 'Nonaktif' }}
                     </span>
+                    <span class="badge">Margin {{ $tenant->margin_percent }}%</span>
                 </div>
 
                 <div class="table-wrap">
@@ -56,7 +57,8 @@
                             <tr>
                                 <th>Kategori</th>
                                 <th>Menu</th>
-                                <th>Harga</th>
+                                <th>Harga tenant</th>
+                                <th>Harga kasir</th>
                                 <th>Aksi</th>
                             </tr>
                         </thead>
@@ -83,16 +85,29 @@
                                                 @method('PATCH')
                                                 <input
                                                     type="number"
-                                                    name="price"
-                                                    value="{{ $menu->price }}"
+                                                    name="tenant_price"
+                                                    value="{{ $menu->tenant_price }}"
                                                     min="0"
                                                     step="1"
                                                     inputmode="numeric"
-                                                    placeholder="Belum diisi"
-                                                    aria-label="Harga {{ $menu->name }}"
-                                                    required
+                                                    placeholder="Harga tenant"
+                                                    aria-label="Harga tenant {{ $menu->name }}"
                                                 >
                                             </form>
+                                        </td>
+                                        <td>
+                                            <input
+                                                type="number"
+                                                name="price"
+                                                form="{{ $formId }}"
+                                                value="{{ $menu->price }}"
+                                                min="0"
+                                                step="1"
+                                                inputmode="numeric"
+                                                placeholder="Otomatis +{{ $tenant->margin_percent }}%"
+                                                aria-label="Harga kasir {{ $menu->name }}"
+                                            >
+                                            <small class="mut">Kosongkan untuk hitung otomatis.</small>
                                         </td>
                                         <td>
                                             <button type="submit" form="{{ $formId }}">Simpan</button>

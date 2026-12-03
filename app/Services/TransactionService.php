@@ -104,6 +104,9 @@ class TransactionService
                     'menu_id' => $menu->id,
                     'menu_name' => $menu->name,
                     'price' => $menu->price,
+                    // Snapshot harga tenant. Kalau belum diisi, anggap sama
+                    // dengan harga jual supaya marginnya nol, bukan negatif.
+                    'tenant_price' => $menu->tenant_price ?? $menu->price,
                     'qty' => $qty,
                     'subtotal' => $subtotal,
                 ];

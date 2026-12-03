@@ -66,10 +66,10 @@ class DatabaseTest extends TestCase
     {
         $this->seed();
 
-        // Menu Dapur Riung CIC belum berharga karena file sumber tidak memuat
-        // harga; 183 menu mitra sudah berharga dari foto kasir.
-        $this->assertSame(176, Menu::where('is_active', true)->whereNull('price')->count());
-        $this->assertSame(183, Menu::whereNotNull('price')->count());
+        // Sebagian produk Dapur Riung CIC sudah berharga dari foto; sisanya
+        // belum berharga. 183 menu mitra sudah berharga dari foto kasir.
+        $this->assertSame(164, Menu::where('is_active', true)->whereNull('price')->count());
+        $this->assertSame(195, Menu::whereNotNull('price')->count());
 
         $this->assertDatabaseHas('menus', ['name' => 'Nasi Ayam Penyet', 'price' => 27000]);
         $this->assertDatabaseHas('menus', ['name' => 'Paket Sukri 3', 'price' => 22000]);

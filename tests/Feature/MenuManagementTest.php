@@ -97,6 +97,55 @@ class MenuManagementTest extends TestCase
         $this->assertDatabaseHas('menus', ['id' => $other->id, 'price' => 23000]);
     }
 
+    public function test_harga_kasir_dihitung_dari_harga_tenant_dan_margin(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create(['margin_percent' => 25]);
+        $category = Category::factory()->create(['tenant_id' => $tenant->id]);
+        $menu = Menu::factory()->create([
+            'category_id' => $category->id,
+            'price' => null,
+            'tenant_price' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('menus.price', $menu), ['tenant_price' => 20000])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('menus', [
+            'id' => $menu->id,
+            'tenant_price' => 20000,
+            'price' => 25000,
+        ]);
+    }
+
+    public function test_harga_kasir_bisa_diisi_manual_di_samping_harga_tenant(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create(['margin_percent' => 25]);
+        $category = Category::factory()->create(['tenant_id' => $tenant->id]);
+        $menu = Menu::factory()->create([
+            'category_id' => $category->id,
+            'price' => null,
+            'tenant_price' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('menus.price', $menu), [
+                'tenant_price' => 12000,
+                'price' => 15000,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('menus', [
+            'id' => $menu->id,
+            'tenant_price' => 12000,
+            'price' => 15000,
+        ]);
+    }
+
     public function test_harga_nol_diterima(): void
     {
         $user = User::factory()->create();

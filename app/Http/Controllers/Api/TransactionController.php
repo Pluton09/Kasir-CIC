@@ -28,6 +28,7 @@ class TransactionController extends Controller
                 'tenant_name' => $item->tenant_name,
                 'menu_name' => $item->menu_name,
                 'price' => $item->price,
+                'tenant_price' => $item->tenant_price,
                 'qty' => $item->qty,
                 'subtotal' => $item->subtotal,
             ])->values(),

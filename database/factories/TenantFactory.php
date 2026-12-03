@@ -17,6 +17,7 @@ class TenantFactory extends Factory
             'sort_order' => 0,
             'is_active' => true,
             'is_own_business' => false,
+            'margin_percent' => 25,
         ];
     }
 }

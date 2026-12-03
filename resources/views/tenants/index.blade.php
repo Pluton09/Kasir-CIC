@@ -37,6 +37,17 @@
                     aria-label="Urutan tenant baru"
                     class="order-input"
                 >
+                <input
+                    type="number"
+                    name="margin_percent"
+                    value="{{ old('margin_percent', 25) }}"
+                    min="0"
+                    max="100"
+                    step="1"
+                    placeholder="Margin %"
+                    aria-label="Margin tenant baru dalam persen"
+                    class="order-input"
+                >
                 <button type="submit" class="pri" style="width: auto;">Tambah tenant</button>
             </form>
         </section>
@@ -50,6 +61,7 @@
                         <tr>
                             <th>Tenant</th>
                             <th class="num">Urutan</th>
+                            <th class="num">Margin</th>
                             <th>Status</th>
                             <th class="num">Kategori</th>
                             <th class="num">Menu</th>
@@ -92,6 +104,19 @@
                                         aria-label="Urutan tenant {{ $tenant->name }}"
                                     >
                                 </td>
+                                <td class="num">
+                                    <input
+                                        type="number"
+                                        name="margin_percent"
+                                        form="tenant-form-{{ $tenant->id }}"
+                                        value="{{ $tenant->margin_percent }}"
+                                        min="0"
+                                        max="100"
+                                        step="1"
+                                        class="order-input"
+                                        aria-label="Margin tenant {{ $tenant->name }} dalam persen"
+                                    >
+                                </td>
                                 <td>
                                     <span class="badge {{ $tenant->is_active ? 'on' : 'off' }}">
                                         {{ $tenant->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -112,7 +137,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="mut">Belum ada tenant.</td>
+                                <td colspan="7" class="mut">Belum ada tenant.</td>
                             </tr>
                         @endforelse
                     </tbody>

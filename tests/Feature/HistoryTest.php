@@ -72,6 +72,44 @@ class HistoryTest extends TestCase
         }
     }
 
+    public function test_ringkasan_menampilkan_modal_tenant_dan_margin(): void
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::factory()->create(['name' => 'Dapur Riung CIC']);
+        $menu = $this->createMenu($tenant, 'Nasi Goreng', 25000);
+        $menu->update(['tenant_price' => 20000]);
+
+        $this->travelTo(Carbon::parse('2026-11-25 10:00:00', 'Asia/Jakarta'));
+
+        try {
+            $this->actingAs($user)->postJson('/api/transactions', [
+                'payment_method' => 'QRIS',
+                'items' => [
+                    ['menu_id' => $menu->id, 'qty' => 2],
+                ],
+            ])->assertCreated();
+
+            $response = $this->get('/riwayat');
+
+            $response->assertOk()
+                ->assertSee('Modal tenant Rp 40.000')
+                ->assertSee('Margin Rp 10.000');
+
+            $response->assertViewHas('tenantTotals', function ($totals) {
+                $row = $totals->first();
+
+                return (int) $row->total === 50000
+                    && (int) $row->tenant_total === 40000
+                    && (int) $row->margin === 10000;
+            });
+
+            $response->assertViewHas('grandTenantTotal', 40000);
+            $response->assertViewHas('grandMargin', 10000);
+        } finally {
+            $this->travelBack();
+        }
+    }
+
     public function test_transaksi_kemarin_tidak_masuk_ringkasan_hari_ini(): void
     {
         $user = User::factory()->create();

@@ -23,7 +23,7 @@ class DapurRiungSeederTest extends TestCase
         $this->assertTrue($tenant->is_own_business);
         $this->assertSame(5, $tenant->categories()->count());
         $this->assertSame(176, $tenant->menus()->where('menus.is_active', true)->count());
-        $this->assertSame(176, $tenant->menus()->whereNull('menus.price')->count());
+        $this->assertSame(164, $tenant->menus()->whereNull('menus.price')->count());
         $this->assertSame(176, $tenant->menus()->where('menus.track_stock', true)->count());
 
         $this->assertSame(
@@ -35,6 +35,24 @@ class DapurRiungSeederTest extends TestCase
         $this->assertDatabaseHas('menus', ['name' => 'Beng beng', 'price' => null]);
         $this->assertDatabaseHas('menus', ['name' => 'Roko Garpit', 'price' => null]);
         $this->assertDatabaseHas('menus', ['name' => 'Gas Portable', 'price' => null]);
+
+        // Harga tenant dari foto, harga kasir dihitung dengan margin 25% lalu
+        // dibulatkan ke atas ke kelipatan Rp 500.
+        $this->assertDatabaseHas('menus', [
+            'name' => 'Aqua 600ml',
+            'tenant_price' => 5000,
+            'price' => 6500,
+        ]);
+        $this->assertDatabaseHas('menus', [
+            'name' => 'Roma Sandwich',
+            'tenant_price' => 12000,
+            'price' => 15000,
+        ]);
+        $this->assertDatabaseHas('menus', [
+            'name' => 'Keripik Pedes DR',
+            'tenant_price' => 5000,
+            'price' => 6500,
+        ]);
     }
 
     public function test_beng_beng_stok_awal_seratus_berkurang_lima_setelah_dibeli(): void

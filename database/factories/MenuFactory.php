@@ -17,6 +17,7 @@ class MenuFactory extends Factory
             'category_id' => Category::factory(),
             'name' => ucfirst(fake()->unique()->words(2, true)),
             'price' => fake()->numberBetween(1, 40) * 500,
+            'tenant_price' => null,
             'is_active' => true,
             'track_stock' => false,
             'stock' => 0,

@@ -24,6 +24,7 @@ class TransactionItemFactory extends Factory
             'menu_id' => $menu,
             'menu_name' => fake()->words(2, true),
             'price' => 6000,
+            'tenant_price' => null,
             'qty' => 2,
             'subtotal' => 12000,
         ];

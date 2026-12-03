@@ -28,11 +28,13 @@ class TenantController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', 'unique:tenants,name'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'margin_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
         ], $this->messages());
 
         Tenant::create([
             'name' => $data['name'],
             'sort_order' => $data['sort_order'] ?? ((int) Tenant::max('sort_order') + 1),
+            'margin_percent' => $data['margin_percent'] ?? 25,
             'is_active' => true,
         ]);
 
@@ -49,11 +51,13 @@ class TenantController extends Controller
                 Rule::unique('tenants', 'name')->ignore($tenant->id),
             ],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'margin_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
         ], $this->messages());
 
         $tenant->update([
             'name' => $data['name'],
             'sort_order' => $data['sort_order'] ?? $tenant->sort_order,
+            'margin_percent' => $data['margin_percent'] ?? $tenant->margin_percent,
         ]);
 
         return back()->with('success', 'Tenant "'.$data['name'].'" disimpan.');
@@ -81,6 +85,9 @@ class TenantController extends Controller
             'sort_order.integer' => 'Urutan tenant harus berupa angka bulat.',
             'sort_order.min' => 'Urutan tenant minimal 0.',
             'sort_order.max' => 'Urutan tenant maksimal 9999.',
+            'margin_percent.integer' => 'Margin tenant harus berupa angka bulat.',
+            'margin_percent.min' => 'Margin tenant minimal 0%.',
+            'margin_percent.max' => 'Margin tenant maksimal 100%.',
         ];
     }
 }

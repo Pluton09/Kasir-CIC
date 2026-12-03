@@ -17,12 +17,13 @@ Aplikasi kasir kantin multi-tenant untuk makan di tempat. Satu kasir dipakai ber
 - Pembayaran Tunai (kembalian otomatis), QRIS, dan Transfer (konfirmasi manual).
 - Struk transaksi dengan snapshot harga dan nama tenant.
 - Cetak struk ke printer thermal Bluetooth (ESC/POS) atau lewat browser.
-- Riwayat hari ini (WIB) dengan ringkasan penjualan per tenant, label “milik pengelola”/“mitra”, dan tenant milik pengelola tampil lebih dulu.
-- Kelola tenant: tambah, ubah nama, urutan, aktif/nonaktif.
-- Harga menu boleh kosong (NULL). Menu tanpa harga tetap tampil redup di kasir dan tidak bisa dijual sampai harganya diisi di `/kelola/menu`.
+- Riwayat hari ini (WIB) dengan ringkasan penjualan per tenant, label “milik pengelola”/“mitra”, modal tenant, margin, dan tenant milik pengelola tampil lebih dulu.
+- Kelola tenant: tambah, ubah nama, urutan, margin, aktif/nonaktif.
+- Harga dua lapis: `menus.tenant_price` adalah harga tenant (modal) dan `menus.price` adalah harga jual kasir. Harga jual dihitung server dari harga tenant + `tenants.margin_percent`, lalu dibulatkan ke atas ke kelipatan Rp 500 (contoh modal Rp 20.000 + margin 25% = Rp 25.000). Margin dapat diubah per tenant di `/kelola`.
+- Harga menu boleh kosong (NULL). Menu tanpa harga tetap tampil redup di kasir, diletakkan di bawah menu berharga, dan tidak bisa dijual sampai harganya diisi di `/kelola/menu`.
 - Stok otomatis untuk menu yang dilacak: stok berkurang saat terjual, ditolak bila kurang, dan setiap perubahan tercatat di `stock_movements`.
 - Kelola stok di `/kelola/stok`: stok masuk, opname, saklar pelacakan, filter habis/menipis, serta laporan harian dan ringkasan mingguan.
-- Data awal berisi harga menu dari foto kasir: Kedai Mamapin (4 kategori, 39 menu), Berkah Jaya (3 kategori, 40 menu), Tangkringan Salara (3 kategori, 67 menu), dan Warung Nasi Anugrah (3 kategori, 37 menu). Dapur Riung CIC memakai 176 produk dari laporan stok harian `list pujasera1.xlsx` (5 kategori) tanpa harga; isi harga lewat `/kelola/menu`. Produk `Beng beng` diberi stok awal 100 sebagai contoh stok manual.
+- Data awal berisi harga menu dari foto kasir: Kedai Mamapin (4 kategori, 39 menu), Berkah Jaya (3 kategori, 40 menu), Tangkringan Salara (3 kategori, 67 menu), dan Warung Nasi Anugrah (3 kategori, 37 menu). Dapur Riung CIC memakai 176 produk dari laporan stok harian `list pujasera1.xlsx` (5 kategori); 12 produk sudah diberi harga tenant dari foto (harga kasir dihitung otomatis) dan 164 produk masih tanpa harga sampai diisi lewat `/kelola/menu`. Produk `Beng beng` diberi stok awal 100 sebagai contoh stok manual.
 - Penanda `tenants.is_own_business`: Dapur Riung CIC milik pengelola; Kedai Mamapin, Berkah Jaya, Tangkringan Salara, dan Warung Nasi Anugrah adalah mitra.
 
 ## Menjalankan
