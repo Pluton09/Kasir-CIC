@@ -47,12 +47,16 @@ php artisan serve
 
 `KantinSeeder` idempoten: harga dan stok yang sudah diisi manual tidak ditimpa, sedangkan menu lama yang tidak ada di daftar dinonaktifkan (tidak dihapus) agar riwayat transaksi tetap utuh.
 
-Akun kasir contoh (hanya dibuat saat `APP_ENV=local`):
+Akun kasir contoh (hanya dibuat otomatis saat `APP_ENV=local`):
 
 ```text
-Email    : kasir@kasir.test
-Password : password
+Email    : kasir@kasir.cic
+Password : CIC2026
 ```
+
+Untuk produksi, jalankan sekali `php artisan db:seed --class=ProductionUserSeeder --force`
+agar akun yang sama dibuat di server. Panduan unggah ke Hostinger ada di
+[`docs/DEPLOY-HOSTINGER.md`](docs/DEPLOY-HOSTINGER.md).
 
 ## Perintah penting
 
@@ -66,6 +70,23 @@ npm run build
 # Format kode PHP
 vendor/bin/pint
 ```
+
+## Deploy ke Hostinger
+
+Panduan lengkap ada di [`docs/DEPLOY-HOSTINGER.md`](docs/DEPLOY-HOSTINGER.md).
+Ringkasnya:
+
+1. `npm run build` di lokal, lalu unggah aplikasi + `public/build` (folder ini
+   tidak ikut Git).
+2. Arahkan domain ke folder `public`, atau pindahkan isi `public` ke
+   `public_html` dan sesuaikan path di `index.php`.
+3. Isi `.env` produksi (`APP_ENV=production`, `APP_DEBUG=false`,
+   `APP_URL=https://...`, kredensial MySQL, `SESSION_SECURE_COOKIE=true`).
+4. Jalankan `php artisan key:generate --force`, `php artisan migrate --force`,
+   `php artisan db:seed --class=KantinSeeder --force`,
+   `php artisan db:seed --class=ProductionUserSeeder --force`, lalu
+   `php artisan storage:link` dan `php artisan optimize`.
+5. Aktifkan SSL dan uji login, transaksi, riwayat, serta cetak struk.
 
 ## Setup printer Bluetooth
 

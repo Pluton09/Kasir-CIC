@@ -19,9 +19,9 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->name('logout');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', fn () => redirect()->route('kasir'))->name('home');
+    Route::redirect('/', '/kasir')->name('home');
 
-    Route::get('/kasir', fn () => view('cashier'))->name('kasir');
+    Route::view('/kasir', 'cashier')->name('kasir');
     Route::get('/riwayat', [HistoryController::class, 'index'])->name('riwayat');
 
     Route::get('/kelola', [TenantController::class, 'index'])->name('tenants.index');

@@ -48,7 +48,7 @@
                             type="email"
                             name="email"
                             value="{{ old('email') }}"
-                            placeholder="nama@kasir.test"
+                            placeholder="nama@email.com"
                             required
                             autofocus
                             autocomplete="username"

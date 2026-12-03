@@ -40,11 +40,11 @@ vendor/bin/pint
 npm run build
 ```
 
-Akun kasir contoh (hanya dibuat saat `APP_ENV=local`):
+Akun kasir (dibuat otomatis di `local`, dan lewat `ProductionUserSeeder` di server):
 
 ```text
-Email    : kasir@kasir.test
-Password : password
+Email    : kasir@kasir.cic
+Password : CIC2026
 ```
 
 ## Aturan bisnis
@@ -100,7 +100,8 @@ Password : password
 - Jangan menambah library atau fitur di luar daftar tanpa persetujuan.
 - Halaman kelola menu/kategori dibuat sederhana, bukan back office lengkap.
 - Test fitur menggunakan `RefreshDatabase`; pastikan tidak menyentuh database `kasir`.
-- Seeder user hanya berjalan di environment `local`.
+- Seeder user lokal (`UserSeeder`) hanya berjalan di environment `local` dan memanggil `ProductionUserSeeder`. Di server, akun dibuat eksplisit dengan `php artisan db:seed --class=ProductionUserSeeder --force` (aman diulang, mengganti akun lama `kasir@kasir.test` tanpa duplikat).
+- Deploy produksi mengikuti `docs/DEPLOY-HOSTINGER.md`: build aset di lokal, document root ke `public`, `.env` produksi, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, migrasi `--force`, lalu `php artisan optimize`. `APP_ENV=production` memaksa skema HTTPS lewat `AppServiceProvider`.
 - Seeder `KantinSeeder` berisi tenant, kategori, menu, dan harga dari data kasir (foto menu per tenant) per 1 Desember 2026. Produk Dapur Riung CIC diambil dari laporan stok harian `list pujasera1.xlsx` (Sheet 1): 5 kategori dan 176 produk. 12 produk sudah diberi harga tenant dari foto dan harga kasirnya dihitung otomatis; 164 produk lain tetap tanpa harga (NULL) sampai diisi manual. Seeder hanya berjalan lewat perintah eksplisit (`migrate:fresh --seed` atau `db:seed --class=KantinSeeder`), tidak otomatis di production.
 - Seeder `KantinSeeder` harus idempoten dan aman diulang: cari tenant lewat nama baru atau alias lama (`Tenant 4` → `Kedai Mamapin`, `Warmindo`/`Kedai Oriental` → `Berkah Jaya`, `Angkringan Salara` → `Tangkringan Salara`), isi harga hanya bila masih NULL, jangan menimpa harga/stok manual, dan selaraskan `sort_order` dengan urutan sidebar (Dapur Riung CIC, Kedai Mamapin, Berkah Jaya, Tangkringan Salara, Warung Nasi Anugrah). Daftar `tenant_prices` (modal dari foto) hanya mengisi menu yang `tenant_price` dan `price`-nya masih NULL. Stok awal (`initial_stock`) hanya diisi untuk menu yang stoknya masih 0 dan belum punya movement; contohnya `Beng beng` = 100. Menu dan kategori lama yang tidak ada di daftar dinonaktifkan (tidak dihapus). Pelacakan stok diatur ulang berdasarkan `is_own_business` tenant (own business = true, mitra = false).
 
@@ -138,10 +139,11 @@ app/Models/                   Category, Menu, Tenant, Transaction, TransactionIt
 app/Services/                 TransactionService (nomor, total, snapshot tenant/menu, stok, tolak harga kosong, simpan)
 database/migrations/          Skema database
 database/factories/           Factory model
-database/seeders/             KantinSeeder (tenant/kategori/menu + harga dari data kasir) dan UserSeeder
+database/seeders/             KantinSeeder (tenant/kategori/menu + harga), UserSeeder (lokal), ProductionUserSeeder (server)
 resources/js/components/      Komponen Vue layar kasir (termasuk TenantSidebar, PaymentDialog, ReceiptDialog)
 resources/js/lib/             escpos.js (builder ESC/POS), printer.js (Web Bluetooth), format.js, http.js
 resources/views/              Halaman Blade (kasir, riwayat, kelola tenant, harga menu, stok, login)
 routes/web.php                Route web, auth, dan JSON
 docs/prototype.html           Acuan tampilan layar kasir
+docs/DEPLOY-HOSTINGER.md      Panduan unggah ke Hostinger (document root, .env, migrasi, akun, SSL)
 ```
