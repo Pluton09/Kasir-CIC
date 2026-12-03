@@ -79,7 +79,14 @@ Sesuaikan path bila folder aplikasi berbeda. Jangan menaruh `.env` di dalam
 
 ## 4. Berkas `.env` produksi
 
-Buat `.env` di folder aplikasi (bukan di `public_html`):
+Buat `.env` di folder aplikasi (bukan di `public_html`). Contoh lengkap ada
+di `.env.production.example`; salin lalu sesuaikan:
+
+```bash
+cp .env.production.example .env
+```
+
+Isi pokoknya:
 
 ```dotenv
 APP_NAME="Kasir Kantin"
@@ -140,6 +147,9 @@ Akun hasil seeder:
 Email    : kasir@kasir.cic
 Password : CIC2026
 ```
+
+`kasir@kasir.cic` dipakai sebagai nama login. Aplikasi belum mengirim email,
+jadi domain email tersebut tidak perlu benar-benar aktif.
 
 Ganti password setelah login pertama. Belum ada halaman ganti password; untuk
 sementara gunakan perintah berikut di server:
